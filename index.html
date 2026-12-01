@@ -6,34 +6,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise</title>
+<title>EcomRise V7</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#eef3f8;color:#0f172a;font-family:Arial,sans-serif}
+body{margin:0;background:#eef3f8;color:#0f172a;font:16px Arial,sans-serif}
 header{background:#0f172a;color:white;padding:24px}
-header h1{margin:0;font-size:30px}
-header p{color:#cbd5e1;margin:8px 0}
-main{max-width:1100px;margin:auto;padding:18px}
-.card{background:white;padding:20px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 12px #0000000c}
-input,select,textarea{width:100%;padding:14px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
-textarea{min-height:110px}
-button{background:#0f172a;color:white;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+header h1{margin:0}
+header p{color:#cbd5e1}
+main{max-width:1100px;margin:auto;padding:16px}
+.card,.metric{background:white;padding:18px;border-radius:14px;margin-bottom:14px;border:1px solid #e2e8f0}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #94a3b8;border-radius:8px;font:inherit}
+textarea{min-height:90px}
+button{background:#0f172a;color:white;border:0;padding:12px;border-radius:8px;font:600 15px Arial;cursor:pointer;margin:4px}
 button:disabled{opacity:.5}
-.full{width:100%}
-.secondary{background:#e2e8f0;color:#0f172a}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.metric{background:white;padding:18px;border-radius:12px;border:1px solid #e2e8f0}
-.metric strong{display:block;font-size:24px;margin-top:10px}
-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px}
 nav button{flex:1}
-.item{padding:14px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric strong{display:block;font-size:24px;margin-top:8px}
+.item{border-top:1px solid #e2e8f0;padding:12px 0;overflow-wrap:anywhere}
 small,.muted{color:#64748b}
 .hidden{display:none!important}
-#message{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.error{color:#b91c1c}
-.success{color:#047857}
-footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+#message{white-space:pre-wrap;padding:10px;overflow-wrap:anywhere}
+footer{text-align:center;color:#64748b;padding:20px}
+label{display:block;font-weight:600}
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
@@ -47,76 +43,108 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 
 <section id="auth" class="card">
 <h2>Welcome to EcomRise</h2>
-<p class="muted">Your complete e-commerce management platform</p>
-<input id="email" type="email" placeholder="Email address" autocomplete="email">
-<input id="password" type="password" placeholder="Password" autocomplete="current-password">
-<button class="full" onclick="login()">Login</button>
-<button class="full secondary" onclick="signup()">Create Seller Account</button>
+<label>Email<input id="email" type="email" autocomplete="email"></label>
+<label>Password<input id="password" type="password" autocomplete="current-password"></label>
+<button onclick="login()">Login</button>
+<button onclick="signup()">Create Seller Account</button>
 </section>
 
 <section id="profile" class="card hidden">
-<h2>Complete Your Business Profile</h2>
-<input id="business" placeholder="Business Name">
-<button class="full" onclick="createProfile()">Continue</button>
-<button class="secondary" onclick="logout()">Logout</button>
+<h2>Business Profile</h2>
+<label>Business name<input id="business"></label>
+<button onclick="createProfile()">Continue</button>
+<button onclick="logout()">Logout</button>
 </section>
 
 <section id="app" class="hidden">
 <h2 id="welcome"></h2>
-<p id="roleLabel" class="muted"></p>
-<nav>
-<button onclick="dashboard()">Dashboard</button>
-<button id="servicesNav" onclick="services()">Services</button>
-<button id="requestsNav" onclick="requests()">My Requests</button>
-<button onclick="support()">Support</button>
-<button onclick="logout()">Logout</button>
-</nav>
+<p id="roleLabel"></p>
+<nav id="nav"></nav>
 <div id="content"></div>
 </section>
 </main>
-<footer>EcomRise | Seller Management Platform</footer>
+<footer>EcomRise · Seller Management Platform · V7</footer>
 
 <script>
-const db = window.supabase.createClient(
+const db=window.supabase.createClient(
 'https://qatsixsynlgmkdvxwldc.supabase.co',
 'sb_publishable_GWFJmSVacwds_X4RRkYCzw_5PimBj38'
 );
 
-let user = null;
-let seller = null;
-let role = 'seller';
+const el=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const el = id => document.getElementById(id);
-const money = n => Number(n||0).toLocaleString('en-IN',{style:'currency',currency:'INR'});
-const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user=null,seller=null,role='seller',busy=false;
 
-function msg(text='',error=false){
-el('message').textContent=text;
-el('message').className=error?'error':'success';
+const staff=()=>role!=='seller';
+const admin=()=>role==='admin';
+const money=n=>Number(n||0).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const date=v=>v?new Date(v).toLocaleString('en-IN'):'Not set';
+
+function check(r){
+if(r.error)throw r.error;
+return r.data;
+}
+
+function msg(s='',bad=false){
+el('message').textContent=s;
+el('message').style.color=bad?'#b91c1c':'#047857';
 }
 
 function show(id){
 ['auth','profile','app'].forEach(x=>el(x).classList.toggle('hidden',x!==id));
 }
 
-function check(result){
-if(result.error)throw result.error;
-return result.data;
+function render(s){el('content').innerHTML=s}
+function card(t,s){return `<section class="card"><h3>${esc(t)}</h3>${s}</section>`}
+function metric(t,v){return `<div class="metric">${esc(t)}<strong>${esc(v)}</strong></div>`}
+function grid(s){return `<div class="grid">${s}</div>`}
+function item(s){return `<div class="item">${s}</div>`}
+
+function opts(a,current){
+return a.map(v=>`<option ${v===current?'selected':''} value="${esc(v)}">${esc(v.replaceAll('_',' '))}</option>`).join('');
+}
+
+function sel(id,a,v){
+return `<select id="${id}">${opts(a,v)}</select>`;
+}
+
+function val(id){return el(id).value.trim()}
+
+function required(id){
+let v=val(id);
+if(!v)throw Error('Please complete the required fields.');
+return v;
+}
+
+function due(id){
+let v=val(id);
+return v?new Date(v).toISOString():null;
+}
+
+function localDate(v){
+if(!v)return '';
+let d=new Date(v);
+return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
 async function run(fn){
-const buttons=[...document.querySelectorAll('button')];
-buttons.forEach(b=>b.disabled=true);
+if(busy)return;
+busy=true;
 msg();
-try{await fn();}
-catch(e){msg(e.message||'Something went wrong',true);}
-finally{buttons.forEach(b=>b.disabled=false);}
+document.querySelectorAll('button').forEach(b=>b.disabled=true);
+try{await fn()}
+catch(e){msg(e.message||'Request failed',true)}
+finally{
+busy=false;
+document.querySelectorAll('button').forEach(b=>b.disabled=false);
+}
 }
 
 function login(){
-return run(async()=>{
+run(async()=>{
 check(await db.auth.signInWithPassword({
-email:el('email').value.trim(),
+email:required('email'),
 password:el('password').value
 }));
 await start();
@@ -124,170 +152,419 @@ await start();
 }
 
 function signup(){
-return run(async()=>{
-const email=el('email').value.trim();
-const password=el('password').value;
-if(!email||password.length<8)throw new Error('Enter a valid email and a password of at least 8 characters.');
-const data=check(await db.auth.signUp({
-email,password,
+run(async()=>{
+let p=el('password').value;
+if(p.length<8)throw Error('Use at least 8 characters.');
+let r=check(await db.auth.signUp({
+email:required('email'),
+password:p,
 options:{emailRedirectTo:location.origin+'/EcomRise/'}
 }));
-if(data.session)await start();
-else msg('Check your email to verify your account before logging in.');
-});
-}
-
-async function start(){
-const result=await db.auth.getUser();
-user=result.data.user;
-seller=null;
-role='seller';
-if(!user){show('auth');return;}
-
-const staff=check(await db.from('staff_roles')
-.select('role').eq('user_id',user.id).maybeSingle());
-
-if(staff){
-role=staff.role;
-openApp();
-return;
-}
-
-seller=check(await db.from('sellers')
-.select('*').eq('owner_id',user.id).maybeSingle());
-
-if(!seller){show('profile');return;}
-openApp();
-}
-
-function createProfile(){
-return run(async()=>{
-const name=el('business').value.trim();
-if(!name)throw new Error('Enter your business name.');
-check(await db.from('sellers').insert({
-owner_id:user.id,business_name:name
-}));
-await start();
-});
-}
-
-function openApp(){
-show('app');
-el('welcome').textContent='Welcome, '+(seller?seller.business_name:role.toUpperCase());
-el('roleLabel').textContent=role==='seller'?'Seller Dashboard':role.toUpperCase()+' Dashboard';
-el('servicesNav').classList.toggle('hidden',role!=='seller');
-el('requestsNav').classList.toggle('hidden',role!=='seller');
-dashboard();
-}
-
-function metric(label,value){
-return '<div class="metric">'+esc(label)+'<strong>'+esc(value)+'</strong></div>';
-}
-
-function dashboard(){
-return run(async()=>{
-if(role!=='seller'){
-const sellers=check(await db.from('sellers').select('id,business_name'));
-const tickets=check(await db.from('support_tickets').select('id,status'));
-el('content').innerHTML='<div class="grid">'+metric('Accessible Sellers',sellers.length)+metric('Support Tickets',tickets.length)+'</div><div class="card"><h3>Seller Directory</h3>'+sellers.map(s=>'<div class="item">'+esc(s.business_name)+'</div>').join('')+'</div>';
-return;
-}
-
-const accounts=check(await db.from('marketplace_accounts')
-.select('*').eq('seller_id',seller.id));
-
-if(!accounts.length){
-el('content').innerHTML='<div class="card"><h3>Business Overview</h3><p>No marketplace accounts connected yet.</p><p class="muted">Your actual performance data will appear after marketplace integration.</p></div>';
-return;
-}
-
-const ids=accounts.map(a=>a.id);
-const rows=check(await db.from('daily_metrics')
-.select('*').in('account_id',ids)
-.order('day',{ascending:false}).limit(1000));
-
-const sum=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
-const latest=new Map();
-rows.forEach(r=>{if(!latest.has(r.account_id))latest.set(r.account_id,r);});
-const listings=[...latest.values()].reduce((a,r)=>a+Number(r.active_listings||0),0);
-
-el('content').innerHTML='<h3>Business Overview</h3><p class="muted">Summary of up to 1,000 latest available daily records</p><div class="grid">'+
-metric('Revenue',money(sum('sales')))+
-metric('Orders',sum('orders'))+
-metric('Active Listings',listings)+
-metric('Returns',sum('returns'))+
-metric('Ad Spend',money(sum('ad_spend')))+
-metric('Settlement',money(sum('settlement')))+
-'</div><div class="card"><h3>My Marketplaces</h3>'+
-accounts.map(a=>'<div class="item">'+esc(a.marketplace)+' — '+esc(a.account_name)+'</div>').join('')+'</div>';
-});
-}
-
-function services(){
-if(role!=='seller')return;
-const items=['Seller Onboarding','Account Management','Listing Creation','Listing Optimization','Brand Approval','Category Approval','Ads Management','Payment Reconciliation'];
-el('content').innerHTML='<div class="card"><h3>Our Services</h3>'+items.map((s,i)=>'<div class="item">'+esc(s)+'<br><button data-service="'+esc(s)+'" onclick="requestService(this.dataset.service)">Request Service</button></div>').join('')+'</div>';
-}
-
-function requestService(service){
-return run(async()=>{
-check(await db.from('service_requests').insert({
-seller_id:seller.id,service
-}));
-msg('Service request submitted successfully.');
-});
-}
-
-function requests(){
-return run(async()=>{
-const rows=check(await db.from('service_requests')
-.select('*').eq('seller_id',seller.id)
-.order('created_at',{ascending:false}));
-el('content').innerHTML='<div class="card"><h3>My Service Requests</h3>'+
-(rows.length?rows.map(r=>'<div class="item"><strong>'+esc(r.service)+'</strong><p>Status: '+esc(r.status)+'</p><small>'+esc(new Date(r.created_at).toLocaleString())+'</small></div>').join(''):'No requests yet.')+'</div>';
-});
-}
-
-function support(){
-return run(async()=>{
-let query=db.from('support_tickets').select('*').order('created_at',{ascending:false});
-if(role==='seller')query=query.eq('seller_id',seller.id);
-const rows=check(await query);
-let html='';
-if(role==='seller'){
-html='<div class="card"><h3>Raise a Query</h3><input id="subject" placeholder="Query subject"><textarea id="details" placeholder="Describe your problem"></textarea><button class="full" onclick="raiseTicket()">Submit Query</button></div>';
-}
-html+='<div class="card"><h3>Support Tickets</h3>'+
-(rows.length?rows.map(r=>'<div class="item"><strong>'+esc(r.subject)+'</strong><p>'+esc(r.message)+'</p><p>Status: '+esc(r.status)+'</p><small>Reference: '+esc(r.id)+'</small></div>').join(''):'No support tickets yet.')+'</div>';
-el('content').innerHTML=html;
-});
-}
-
-function raiseTicket(){
-return run(async()=>{
-const subject=el('subject').value.trim();
-const message=el('details').value.trim();
-if(!subject||!message)throw new Error('Enter your query subject and details.');
-check(await db.from('support_tickets').insert({
-seller_id:seller.id,subject,message
-}));
-await support();
-msg('Your query has been submitted successfully.');
+if(r.session)await start();
+else msg('Check your email to verify your account.');
 });
 }
 
 function logout(){
-return run(async()=>{
+run(async()=>{
 check(await db.auth.signOut());
-user=null;
-seller=null;
+user=seller=null;
 role='seller';
+render('');
 el('password').value='';
 show('auth');
 });
 }
 
-start().catch(e=>msg(e.message,true));
+function createProfile(){
+run(async()=>{
+check(await db.from('sellers').insert({
+owner_id:user.id,
+business_name:required('business')
+}));
+await start();
+});
+}
+
+async function start(){
+let r=await db.auth.getUser();
+user=r.data.user;
+seller=null;
+role='seller';
+
+if(!user){
+show('auth');
+return;
+}
+
+let s=check(await db.from('staff_roles')
+.select('role').eq('user_id',user.id).maybeSingle());
+
+if(s)role=s.role;
+else{
+seller=check(await db.from('sellers')
+.select('*').eq('owner_id',user.id).maybeSingle());
+
+if(!seller){
+show('profile');
+return;
+}
+}
+
+show('app');
+el('welcome').textContent='Welcome, '+(seller?seller.business_name:role.toUpperCase());
+el('roleLabel').textContent=role.toUpperCase()+' Dashboard';
+
+let pages=[
+['Dashboard','dashboard'],
+['Services','services'],
+['Support','support'],
+['Tasks','tasks'],
+['Reports','reports']
+];
+
+if(staff())pages.splice(1,0,['Sellers','directory']);
+if(admin())pages.push(['Assignments','assignments']);
+
+el('nav').innerHTML=pages.map(([t,f])=>`<button onclick="run(${f})">${t}</button>`).join('')+
+'<button onclick="logout()">Logout</button>';
+
+await dashboard();
+}
+
+async function rows(table,order){
+let q=db.from(table).select('*');
+if(order)q=q.order(order,{ascending:false});
+return check(await q);
+}
+
+async function sellers(){return rows('sellers')}
+
+function sellerOptions(ss){
+return ss.map(s=>`<option value="${esc(s.id)}">${esc(s.business_name)}</option>`).join('');
+}
+
+function names(ss){
+return Object.fromEntries(ss.map(s=>[s.id,s.business_name]));
+}
+
+async function dashboard(){
+let [ss,ts,rs,ks]=await Promise.all([
+sellers(),
+rows('support_tickets'),
+rows('service_requests'),
+rows('seller_tasks')
+]);
+
+render(
+grid(
+(staff()?metric('Accessible Sellers',ss.length):'')+
+metric('Support Tickets',ts.length)+
+metric('Service Requests',rs.length)+
+metric('Pending Tasks',ks.filter(t=>t.status!=='completed').length)
+)+
+card('Business Overview',
+staff()?'Manage accessible sellers, services, tickets and tasks using the menu.':
+'Your marketplace data is available under Reports once connected.')
+);
+}
+
+async function directory(){
+let ss=await sellers();
+render(card('Seller Directory',
+ss.map(s=>item(`<b>${esc(s.business_name)}</b><p><small>${esc(s.id)}</small></p>`)).join('')||
+'No sellers assigned.'));
+}
+
+async function assignments(){
+if(!admin())return;
+
+let [ss,aa]=await Promise.all([
+sellers(),
+rows('seller_assignments')
+]);
+
+let nm=names(ss);
+
+render(
+card('Assign Seller to KAM',`
+<p class="muted">Enter the UUID of an existing activated KAM.</p>
+<label>Seller<select id="asSeller">${sellerOptions(ss)}</select></label>
+<label>KAM User UUID<input id="kamId"></label>
+<button onclick="run(saveAssignment)">Save Assignment</button>
+`)+
+card('Current Assignments',
+aa.map(a=>item(`
+${esc(nm[a.seller_id]||a.seller_id)}
+<p>KAM: ${esc(a.kam_id)}</p>
+<button onclick="run(()=>removeAssignment('${esc(a.seller_id)}'))">Remove Assignment</button>
+`)).join('')||'No assignments yet.')
+);
+}
+
+async function saveAssignment(){
+check(await db.from('seller_assignments').upsert({
+seller_id:required('asSeller'),
+kam_id:required('kamId')
+},{onConflict:'seller_id'}));
+
+await assignments();
+msg('Assignment saved.');
+}
+
+async function removeAssignment(id){
+if(!confirm('Remove this assignment?'))return;
+check(await db.from('seller_assignments').delete().eq('seller_id',id));
+await assignments();
+}
+
+const serviceTypes=[
+'Seller Onboarding',
+'Account Management',
+'Listing Creation',
+'Listing Optimization',
+'Brand Approval',
+'Category Approval',
+'Ads Management',
+'Payment Reconciliation'
+];
+
+async function services(){
+let [rr,ss]=await Promise.all([
+rows('service_requests','created_at'),
+sellers()
+]);
+
+let nm=names(ss);
+
+render(
+(staff()?'':card('Request a Service',`
+<label>Service${sel('serviceType',serviceTypes)}</label>
+<button onclick="run(requestService)">Submit Request</button>
+`))+
+card('Service Requests',
+rr.map(r=>item(`
+<b>${esc(r.service)}</b>
+<p>${esc(nm[r.seller_id]||'')} · ${esc(r.status)}</p>
+${staff()?sel('s'+r.id,['pending','in_progress','completed','cancelled'],r.status)+
+`<button onclick="run(()=>saveService('${r.id}'))">Update Status</button>`:''}
+`)).join('')||'No requests yet.')
+);
+}
+
+async function requestService(){
+check(await db.from('service_requests').insert({
+seller_id:seller.id,
+service:required('serviceType')
+}));
+await services();
+msg('Request submitted.');
+}
+
+async function saveService(id){
+check(await db.from('service_requests').update({
+status:val('s'+id)
+}).eq('id',id));
+await services();
+msg('Status updated.');
+}
+
+const categories=[
+'Account','Listings','Approvals','Orders',
+'Payments','Advertising','Other'
+];
+
+const priorities=['low','normal','high','urgent'];
+const ticketStates=['open','in_progress','resolved','closed'];
+
+async function support(){
+let [tt,ss]=await Promise.all([
+rows('support_tickets','created_at'),
+sellers()
+]);
+
+let nm=names(ss);
+
+render(
+(staff()?'':card('Raise a Query',`
+<label>Category${sel('category',categories)}</label>
+<label>Priority${sel('priority',priorities,'normal')}</label>
+<label>Subject<input id="subject"></label>
+<label>Details<textarea id="details"></textarea></label>
+<button onclick="run(raiseTicket)">Submit Query</button>
+`))+
+card('Support Tickets',
+tt.map(t=>item(`
+<b>${esc(t.subject)}</b>
+<p>${esc(nm[t.seller_id]||'')} · ${esc(t.status)} · ${esc(t.priority)}</p>
+<small>ECOM-${esc(t.id.slice(0,8).toUpperCase())} · Due: ${esc(date(t.due_at))}</small>
+<br>
+<button onclick="run(()=>ticket('${t.id}'))">Open Ticket</button>
+`)).join('')||'No tickets yet.')
+);
+}
+
+async function raiseTicket(){
+check(await db.from('support_tickets').insert({
+seller_id:seller.id,
+subject:required('subject'),
+message:required('details'),
+category:val('category'),
+priority:val('priority')
+}));
+
+await support();
+msg('Query submitted.');
+}
+
+async function ticket(id){
+let t=check(await db.from('support_tickets')
+.select('*').eq('id',id).single());
+
+let rr=check(await db.from('ticket_replies')
+.select('*').eq('ticket_id',id).order('created_at'));
+
+render(
+card(t.subject,`
+<p>${esc(t.message)}</p>
+<p>${esc(t.category)} · ${esc(t.status)} · ${esc(t.priority)}</p>
+<small>Full reference: ${esc(t.id)}</small>
+${staff()?`
+<label>Status${sel('ticketStatus',ticketStates,t.status)}</label>
+<label>Priority${sel('ticketPriority',priorities,t.priority)}</label>
+<label>Deadline<input type="datetime-local" id="ticketDue" value="${esc(localDate(t.due_at))}"></label>
+<button onclick="run(()=>saveTicket('${id}'))">Save Changes</button>
+`:''}
+`)+
+card('Conversation',
+rr.map(r=>item(`
+<b>${r.author_id===user.id?'You':'Other participant'}</b>
+<p>${esc(r.body)}</p>
+<small>${esc(date(r.created_at))}</small>
+`)).join('')+
+`
+<label>Reply<textarea id="reply"></textarea></label>
+<button onclick="run(()=>reply('${id}'))">Send Reply</button>
+<button onclick="run(support)">Back</button>
+`)
+);
+}
+
+async function saveTicket(id){
+check(await db.from('support_tickets').update({
+status:val('ticketStatus'),
+priority:val('ticketPriority'),
+due_at:due('ticketDue')
+}).eq('id',id));
+
+await ticket(id);
+msg('Ticket updated.');
+}
+
+async function reply(id){
+check(await db.from('ticket_replies').insert({
+ticket_id:id,
+body:required('reply')
+}));
+
+await ticket(id);
+msg('Reply sent.');
+}
+
+const taskStates=[
+'pending','in_progress','completed','blocked'
+];
+
+async function tasks(){
+let [tt,ss]=await Promise.all([
+rows('seller_tasks','created_at'),
+sellers()
+]);
+
+let nm=names(ss);
+
+render(
+(staff()?card('Create Task',`
+<label>Seller<select id="taskSeller">${sellerOptions(ss)}</select></label>
+<label>Task Title<input id="taskTitle"></label>
+<label>Deadline<input id="taskDue" type="datetime-local"></label>
+<button onclick="run(createTask)">Create Task</button>
+`):'')+
+card('Tasks',
+tt.map(t=>item(`
+<b>${esc(t.title)}</b>
+<p>${esc(nm[t.seller_id]||'')} · ${esc(t.status)}</p>
+<small>Due: ${esc(date(t.due_at))}
+${t.due_at&&new Date(t.due_at)<new Date()&&t.status!=='completed'?' · Overdue':''}
+</small>
+${staff()?sel('t'+t.id,taskStates,t.status)+
+`<input type="datetime-local" id="d${t.id}" value="${esc(localDate(t.due_at))}">
+<button onclick="run(()=>saveTask('${t.id}'))">Update Task</button>`:''}
+`)).join('')||'No tasks yet.')
+);
+}
+
+async function createTask(){
+check(await db.from('seller_tasks').insert({
+seller_id:required('taskSeller'),
+title:required('taskTitle'),
+due_at:due('taskDue')
+}));
+
+await tasks();
+msg('Task created.');
+}
+
+async function saveTask(id){
+check(await db.from('seller_tasks').update({
+status:val('t'+id),
+due_at:due('d'+id)
+}).eq('id',id));
+
+await tasks();
+msg('Task updated.');
+}
+
+async function reports(){
+let aa=await rows('marketplace_accounts');
+
+if(!aa.length){
+render(card('Marketplace Reports',
+'No marketplace accounts connected yet. Actual data requires marketplace integration.'));
+return;
+}
+
+let mm=check(await db.from('daily_metrics')
+.select('*')
+.in('account_id',aa.map(a=>a.id))
+.order('day',{ascending:false})
+.limit(1000));
+
+let sum=k=>mm.reduce((n,r)=>n+Number(r[k]||0),0);
+
+let latest=new Map();
+
+mm.forEach(r=>{
+if(!latest.has(r.account_id))latest.set(r.account_id,r);
+});
+
+render(
+card('Performance Summary',
+'<p>Up to 1,000 latest daily records; not a live marketplace feed.</p>'+
+grid(
+metric('Revenue',money(sum('sales')))+
+metric('Orders',sum('orders'))+
+metric('Active Listings',[...latest.values()].reduce((n,r)=>n+Number(r.active_listings||0),0))+
+metric('Returns',sum('returns'))+
+metric('Ad Spend',money(sum('ad_spend')))+
+metric('Settlement',money(sum('settlement')))
+))+
+card('Marketplaces',
+aa.map(a=>item(`<b>${esc(a.marketplace)}</b> · ${esc(a.account_name)}`)).join(''))
+);
+}
+
+run(start);
 
 if('serviceWorker' in navigator){
 navigator.serviceWorker.register('./sw.js').catch(console.error);
