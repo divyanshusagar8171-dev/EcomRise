@@ -1,1 +1,282 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EcomRise</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#101b30"><link rel="apple-touch-icon" href="icon-192.png"><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#14243b;font:16px system-ui}header{background:#101b30;color:white;padding:22px}main{max-width:1000px;margin:auto;padding:20px}small{color:#64748b}header small{color:#9ee8cf}button,select,input{font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:8px}button{background:#087e61;color:white;cursor:pointer}nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}article,section{background:white;padding:20px;border-radius:12px;margin-bottom:14px}strong{display:block;font-size:25px;margin-top:8px}label{display:block;margin:12px 0}input{width:100%}h2{margin-top:0} .bar{height:9px;background:#087e61;border-radius:8px;margin:8px 0 20px}</style><header><b style="font-size:26px">EcomRise</b><br><small>Manage. Optimize. Grow.</small></header><main><small>Local prototype • Sample data only • No live marketplace connection</small><button id="install" hidden>Install EcomRise</button><nav><button onclick="show('dashboard')">Dashboard</button><button onclick="show('services')">Services</button><button onclick="show('requests')">My Requests</button><button onclick="show('support')">Support</button></nav><div id="dashboard"><h2>Business overview</h2><label>Marketplace <select id="market" onchange="render()"></select></label><div class="grid" id="metrics"></div><section><h2>Marketplace sales</h2><div id="bars"></div></section></div><div id="services" hidden><h2>Enroll in a service</h2><section><form id="enroll"><label>Business name<input id="business" required></label><label>Marketplace<select id="platform"></select></label><label>Service<select id="service"><option>Account Management</option><option>Listing Optimization</option><option>Ads Management</option><option>Marketplace Onboarding</option></select></label><button>Save demo request</button></form><p id="message" role="status"></p><small>Requests stay in this browser. No payment or actual enrollment occurs.</small></section></div><div id="requests" hidden><h2>My service requests</h2><section id="requestList"></section></div><div id="support" hidden><h2>Support tickets</h2><section><form id="ticket"><label>Issue<input id="issue" required placeholder="Demo issue"></label><button>Save demo ticket</button></form><p id="ticketStatus" role="status"></p><div id="tickets"></div><small>Local demo only; no support agent receives these tickets.</small></section></div></main><script>const data=[['Flipkart',125450,320,245,18,5200],['Amazon',98500,245,180,12,4100],['Meesho',65400,280,150,25,2100],['Myntra',85000,160,95,14,3200],['JioMart',32000,98,75,6,0]];const $=id=>document.getElementById(id);const money=n=>'₹'+n.toLocaleString('en-IN');for(const id of ['market','platform']){if(id==='market')$(id).add(new Option('All Marketplaces'));data.forEach(r=>$(id).add(new Option(r[0])))}function render(){const rows=data.filter(r=>$('market').value==='All Marketplaces'||r[0]===$('market').value);$('metrics').replaceChildren();['Gross sales','Orders','Active listings','Returns','Ad spend'].forEach((k,i)=>{const a=document.createElement('article'),v=document.createElement('strong');a.textContent=k;const n=rows.reduce((s,r)=>s+r[i+1],0);v.textContent=i===0||i===4?money(n):n;a.append(v);$('metrics').append(a)});$('bars').replaceChildren();rows.forEach(r=>{const t=document.createElement('div');t.textContent=r[0]+' — '+money(r[1]);const b=document.createElement('div');b.className='bar';b.style.width=(r[1]/Math.max(...rows.map(x=>x[1]))*100)+'%';$('bars').append(t,b)})}let requests=[];try{requests=JSON.parse(localStorage.getItem('ecomriseRequests')||'[]')}catch{}function show(id){for(const x of ['dashboard','services','requests','support'])$(x).hidden=x!==id;if(id==='requests'){ $('requestList').replaceChildren();if(!requests.length)$('requestList').textContent='No requests yet.';requests.forEach(r=>{const p=document.createElement('p');p.textContent=r.join(' • ')+' • Demo pending';$('requestList').append(p)})}}$('enroll').onsubmit=e=>{e.preventDefault();requests.push([$('business').value,$('platform').value,$('service').value]);try{localStorage.setItem('ecomriseRequests',JSON.stringify(requests));$('message').textContent='Demo request saved in this browser.'}catch{$('message').textContent='Demo request saved for this session only.'}e.target.reset()};render();let promptInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e;$('install').hidden=false});$('install').onclick=async()=>{if(promptInstall){await promptInstall.prompt();promptInstall=null;$('install').hidden=true}};if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(console.error);let tickets=[];try{tickets=JSON.parse(localStorage.getItem('ecomriseTickets')||'[]')}catch{}function renderTickets(){$('tickets').replaceChildren();tickets.forEach((t,i)=>{const el=document.createElement('p');el.textContent='Ticket '+(i+1)+' • '+t+' • Demo open';$('tickets').append(el)})} $('ticket').onsubmit=e=>{e.preventDefault();tickets.push($('issue').value);try{localStorage.setItem('ecomriseTickets',JSON.stringify(tickets));$('ticketStatus').textContent='Saved locally.'}catch{$('ticketStatus').textContent='Saved for this session only.'}e.target.reset();renderTickets()};renderTickets();</script></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.json">
+<title>EcomRise</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;font-family:Arial,sans-serif;color:#0f172a}
+header{background:#0f172a;color:white;padding:25px}
+header h1{margin:0}
+header p{color:#5eead4;margin:6px 0}
+main{max-width:850px;margin:auto;padding:20px}
+.card{background:white;border-radius:15px;padding:22px;margin-bottom:15px}
+input,select,textarea{width:100%;padding:14px;margin:8px 0;border:1px solid #ccd5df;border-radius:8px;font-size:16px}
+button{background:#00856b;color:white;border:0;padding:14px;border-radius:8px;font-size:16px;margin:5px 0;cursor:pointer}
+.full{width:100%}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.metric{background:white;border-radius:12px;padding:18px}
+.metric strong{display:block;font-size:24px;margin-top:10px}
+[hidden]{display:none!important}
+#message{white-space:pre-wrap;color:#475569}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+small{color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h1>EcomRise</h1>
+<p>Manage. Optimize. Grow.</p>
+</header>
+<main>
+<p id="message" role="status"></p>
+
+<section id="auth" class="card">
+<h2>Welcome to EcomRise</h2>
+<p>Manage your e-commerce business.</p>
+<input id="email" type="email" placeholder="Email address" autocomplete="email">
+<input id="password" type="password" placeholder="Password (minimum 8 characters)">
+<button class="full" onclick="login()">Login</button>
+<button class="full" onclick="register()">Create Seller Account</button>
+</section>
+
+<section id="profile" class="card" hidden>
+<h2>Complete Seller Profile</h2>
+<input id="business" placeholder="Business Name">
+<button class="full" onclick="saveProfile()">Save & Continue</button>
+<button onclick="logout()">Logout</button>
+</section>
+
+<section id="dashboard" hidden>
+<h2 id="welcome"></h2>
+<nav>
+<button onclick="show('overview')">Dashboard</button>
+<button onclick="show('services')">Services</button>
+<button onclick="show('requests')">My Requests</button>
+<button onclick="show('support')">Support</button>
+<button onclick="logout()">Logout</button>
+</nav>
+
+<div id="overview">
+<h2>Business Overview</h2>
+<select id="market" onchange="loadMetrics()">
+<option value="">All Marketplaces</option>
+<option>Flipkart</option>
+<option>Amazon</option>
+<option>Meesho</option>
+<option>Myntra</option>
+<option>JioMart</option>
+<option>Shopsy</option>
+</select>
+<p id="dataStatus"></p>
+<div class="grid">
+<div class="metric">Gross Sales<strong id="sales">—</strong></div>
+<div class="metric">Orders<strong id="orders">—</strong></div>
+<div class="metric">Active Listings<strong id="listings">—</strong></div>
+<div class="metric">Returns<strong id="returns">—</strong></div>
+<div class="metric">Ad Spend<strong id="ads">—</strong></div>
+<div class="metric">Settlements<strong id="settlement">—</strong></div>
+</div>
+</div>
+
+<div id="services" class="card" hidden>
+<h2>Our Services</h2>
+<select id="service">
+<option>Seller Onboarding</option>
+<option>Account Management</option>
+<option>Listing Optimization</option>
+<option>Ads Management</option>
+<option>Brand Approval</option>
+<option>Product Photography</option>
+</select>
+<button class="full" onclick="requestService()">Request Service</button>
+</div>
+
+<div id="requests" class="card" hidden>
+<h2>My Service Requests</h2>
+<div id="requestList"></div>
+</div>
+
+<div id="support" class="card" hidden>
+<h2>Raise Support Ticket</h2>
+<input id="subject" placeholder="Subject">
+<textarea id="issue" placeholder="Describe your issue"></textarea>
+<button class="full" onclick="raiseTicket()">Submit Ticket</button>
+<h3>My Tickets</h3>
+<div id="ticketList"></div>
+</div>
+</section>
+</main>
+
+<script>
+const db = supabase.createClient(
+'https://qatsixsynlgmkdvxwldc.supabase.co',
+'sb_publishable_GWFJmSVacwds_X4RRkYCzw_5PimBj38'
+);
+const el = id => document.getElementById(id);
+let user = null;
+let seller = null;
+let generation = 0;
+const say = text => el('message').textContent = text;
+const screen = id => {
+['auth','profile','dashboard'].forEach(x=>el(x).hidden=x!==id);
+};
+function show(id){
+['overview','services','requests','support'].forEach(x=>el(x).hidden=x!==id);
+if(id==='overview')loadMetrics();
+if(id==='requests')loadRequests();
+if(id==='support')loadTickets();
+}
+async function register(){
+const email=el('email').value.trim();
+const password=el('password').value;
+if(!email||password.length<8)return say('Enter a valid email and at least 8 password characters.');
+const {data,error}=await db.auth.signUp({
+email,password,
+options:{emailRedirectTo:location.origin+'/EcomRise/'}
+});
+if(error)return say(error.message);
+el('password').value='';
+if(data.session)await start();
+else say('Check your email for the verification link.');
+}
+async function login(){
+const {error}=await db.auth.signInWithPassword({
+email:el('email').value.trim(),
+password:el('password').value
+});
+if(error)return say(error.message);
+el('password').value='';
+await start();
+}
+async function logout(){
+generation++;
+const {error}=await db.auth.signOut();
+if(error)return say(error.message);
+user=null;seller=null;
+el('requestList').replaceChildren();
+el('ticketList').replaceChildren();
+screen('auth');
+say('Logged out successfully.');
+}
+async function start(){
+const token=++generation;
+const {data,error}=await db.auth.getUser();
+if(token!==generation)return;
+if(error||!data.user){
+user=null;seller=null;screen('auth');return;
+}
+user=data.user;
+const result=await db.from('sellers').select('*')
+.eq('owner_id',user.id).maybeSingle();
+if(token!==generation)return;
+if(result.error)return say(result.error.message);
+seller=result.data;
+say('');
+if(!seller)return screen('profile');
+el('welcome').textContent='Welcome, '+seller.business_name;
+screen('dashboard');
+show('overview');
+}
+async function saveProfile(){
+const name=el('business').value.trim();
+if(!name||!user)return say('Enter your business name.');
+const {error}=await db.from('sellers').insert({
+owner_id:user.id,business_name:name
+});
+if(error)return say(error.message);
+await start();
+}
+async function loadMetrics(){
+if(!seller)return;
+const token=generation;
+const ids=['sales','orders','listings','returns','ads','settlement'];
+ids.forEach(id=>el(id).textContent='—');
+el('dataStatus').textContent='Loading...';
+let query=db.from('marketplace_accounts').select('id')
+.eq('seller_id',seller.id);
+if(el('market').value)query=query.eq('marketplace',el('market').value);
+const accounts=await query;
+if(token!==generation)return;
+if(accounts.error)return say(accounts.error.message);
+if(!accounts.data.length){
+el('dataStatus').textContent='No marketplace accounts connected yet.';
+return;
+}
+const result=await db.from('daily_metrics').select('*')
+.in('account_id',accounts.data.map(a=>a.id))
+.order('day',{ascending:false}).limit(1000);
+if(token!==generation)return;
+if(result.error)return say(result.error.message);
+const rows=result.data;
+if(!rows.length){
+el('dataStatus').textContent='No business data available yet.';
+return;
+}
+const sum=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
+const money=n=>'₹'+n.toLocaleString('en-IN');
+const latest=new Map();
+rows.forEach(r=>{if(!latest.has(r.account_id))latest.set(r.account_id,r)});
+el('sales').textContent=money(sum('sales'));
+el('orders').textContent=sum('orders');
+el('listings').textContent=[...latest.values()].reduce((a,r)=>a+r.active_listings,0);
+el('returns').textContent=sum('returns');
+el('ads').textContent=money(sum('ad_spend'));
+el('settlement').textContent=money(sum('settlement'));
+el('dataStatus').textContent='Stored business records (up to 1,000 latest daily entries).';
+}
+async function requestService(){
+if(!seller)return;
+const {error}=await db.from('service_requests').insert({
+seller_id:seller.id,service:el('service').value
+});
+say(error?error.message:'Service request submitted successfully.');
+if(!error)show('requests');
+}
+async function raiseTicket(){
+if(!seller)return;
+const subject=el('subject').value.trim();
+const message=el('issue').value.trim();
+if(!subject||!message)return say('Please complete both fields.');
+const {error}=await db.from('support_tickets').insert({
+seller_id:seller.id,subject,message
+});
+say(error?error.message:'Support ticket submitted successfully.');
+if(!error){
+el('subject').value='';el('issue').value='';
+loadTickets();
+}
+}
+async function listRows(table,target,field){
+if(!seller)return;
+const token=generation;
+const {data,error}=await db.from(table).select('*')
+.eq('seller_id',seller.id).order('created_at',{ascending:false});
+if(token!==generation)return;
+el(target).replaceChildren();
+if(error)return say(error.message);
+if(!data.length)el(target).textContent='No records yet.';
+data.forEach(r=>{
+const p=document.createElement('p');
+p.textContent=r[field]+' — '+r.status;
+el(target).appendChild(p);
+});
+}
+function loadRequests(){
+return listRows('service_requests','requestList','service');
+}
+function loadTickets(){
+return listRows('support_tickets','ticketList','subject');
+}
+start();
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+</script>
+</body>
+</html>
