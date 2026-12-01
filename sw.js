@@ -1,41 +1,42 @@
-const CACHE = 'ecomrise-v2';
+const CACHE = 'ecomrise-v3';
+
 const FILES = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-192(1).png',
+  './icon-512(1).png'
 ];
 
-self.addEventListener('install', e =>
-  e.waitUntil(
+self.addEventListener('install', event => {
+  event.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(FILES))
+      .then(cache => cache.addAll(FILES))
       .then(() => self.skipWaiting())
-  )
-);
+  );
+});
 
-self.addEventListener('activate', e =>
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(
-        ks.filter(k =>
-          k.startsWith('ecomrise-') && k !== CACHE
-        ).map(k => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  )
-);
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(key =>
+          key.startsWith('ecomrise-') && key !== CACHE
+        ).map(key => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
 
-self.addEventListener('fetch', e => {
+self.addEventListener('fetch', event => {
   if (
-    e.request.method === 'GET' &&
-    new URL(e.request.url).origin === self.location.origin
+    event.request.method === 'GET' &&
+    new URL(event.request.url).origin === self.location.origin
   ) {
-    e.respondWith(
-      fetch(e.request).catch(() =>
-        caches.match(e.request)
-          .then(r => r || Response.error())
+    event.respondWith(
+      fetch(event.request).catch(() =>
+        caches.match(event.request)
+          .then(response => response || Response.error())
       )
     );
   }
