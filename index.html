@@ -1,75 +1,297 @@
 
-/* EcomRise V5 - Midnight & Cyan */
-:root {
-  color-scheme: dark;
-  --bg: #020617;
-  --card: #1e293b;
-  --cyan: #22d3ee;
-  --text: #f8fafc;
-  --muted: #94a3b8;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<title>EcomRise</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;color:#0f172a;font-family:Arial,sans-serif}
+header{background:#0f172a;color:white;padding:24px}
+header h1{margin:0;font-size:30px}
+header p{color:#cbd5e1;margin:8px 0}
+main{max-width:1100px;margin:auto;padding:18px}
+.card{background:white;padding:20px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 12px #0000000c}
+input,select,textarea{width:100%;padding:14px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+textarea{min-height:110px}
+button{background:#0f172a;color:white;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+button:disabled{opacity:.5}
+.full{width:100%}
+.secondary{background:#e2e8f0;color:#0f172a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.metric{background:white;padding:18px;border-radius:12px;border:1px solid #e2e8f0}
+.metric strong{display:block;font-size:24px;margin-top:10px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+nav button{flex:1}
+.item{padding:14px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
+small,.muted{color:#64748b}
+.hidden{display:none!important}
+#message{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.error{color:#b91c1c}
+.success{color:#047857}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+@media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+<h1>EcomRise</h1>
+<p>Manage. Optimize. Grow.</p>
+</header>
+<main>
+<div id="message" role="status"></div>
+
+<section id="auth" class="card">
+<h2>Welcome to EcomRise</h2>
+<p class="muted">Your complete e-commerce management platform</p>
+<input id="email" type="email" placeholder="Email address" autocomplete="email">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button class="full" onclick="login()">Login</button>
+<button class="full secondary" onclick="signup()">Create Seller Account</button>
+</section>
+
+<section id="profile" class="card hidden">
+<h2>Complete Your Business Profile</h2>
+<input id="business" placeholder="Business Name">
+<button class="full" onclick="createProfile()">Continue</button>
+<button class="secondary" onclick="logout()">Logout</button>
+</section>
+
+<section id="app" class="hidden">
+<h2 id="welcome"></h2>
+<p id="roleLabel" class="muted"></p>
+<nav>
+<button onclick="dashboard()">Dashboard</button>
+<button id="servicesNav" onclick="services()">Services</button>
+<button id="requestsNav" onclick="requests()">My Requests</button>
+<button onclick="support()">Support</button>
+<button onclick="logout()">Logout</button>
+</nav>
+<div id="content"></div>
+</section>
+</main>
+<footer>EcomRise | Seller Management Platform</footer>
+
+<script>
+const db = window.supabase.createClient(
+'https://qatsixsynlgmkdvxwldc.supabase.co',
+'sb_publishable_GWFJmSVacwds_X4RRkYCzw_5PimBj38'
+);
+
+let user = null;
+let seller = null;
+let role = 'seller';
+
+const el = id => document.getElementById(id);
+const money = n => Number(n||0).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function msg(text='',error=false){
+el('message').textContent=text;
+el('message').className=error?'error':'success';
 }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: Arial, sans-serif;
+
+function show(id){
+['auth','profile','app'].forEach(x=>el(x).classList.toggle('hidden',x!==id));
 }
-header {
-  background: #0f172a;
-  border-bottom: 1px solid #334155;
-  padding: 26px;
+
+function check(result){
+if(result.error)throw result.error;
+return result.data;
 }
-header h1 {
-  color: var(--cyan);
-  font-size: 32px;
-  letter-spacing: 1px;
+
+async function run(fn){
+const buttons=[...document.querySelectorAll('button')];
+buttons.forEach(b=>b.disabled=true);
+msg();
+try{await fn();}
+catch(e){msg(e.message||'Something went wrong',true);}
+finally{buttons.forEach(b=>b.disabled=false);}
 }
-header p {
-  color: var(--muted);
+
+function login(){
+return run(async()=>{
+check(await db.auth.signInWithPassword({
+email:el('email').value.trim(),
+password:el('password').value
+}));
+await start();
+});
 }
-.card, .metric {
-  background: var(--card);
-  border: 1px solid #334155;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px #0003;
+
+function signup(){
+return run(async()=>{
+const email=el('email').value.trim();
+const password=el('password').value;
+if(!email||password.length<8)throw new Error('Enter a valid email and a password of at least 8 characters.');
+const data=check(await db.auth.signUp({
+email,password,
+options:{emailRedirectTo:location.origin+'/EcomRise/'}
+}));
+if(data.session)await start();
+else msg('Check your email to verify your account before logging in.');
+});
 }
-button {
-  background: var(--cyan);
-  color: #020617;
-  font-weight: 600;
-  border-radius: 10px;
-  padding: 14px 18px;
+
+async function start(){
+const result=await db.auth.getUser();
+user=result.data.user;
+seller=null;
+role='seller';
+if(!user){show('auth');return;}
+
+const staff=check(await db.from('staff_roles')
+.select('role').eq('user_id',user.id).maybeSingle());
+
+if(staff){
+role=staff.role;
+openApp();
+return;
 }
-button:hover {
-  background: #67e8f9;
+
+seller=check(await db.from('sellers')
+.select('*').eq('owner_id',user.id).maybeSingle());
+
+if(!seller){show('profile');return;}
+openApp();
 }
-input, select, textarea {
-  background: #0f172a;
-  color: var(--text);
-  border: 1px solid #475569;
-  border-radius: 10px;
+
+function createProfile(){
+return run(async()=>{
+const name=el('business').value.trim();
+if(!name)throw new Error('Enter your business name.');
+check(await db.from('sellers').insert({
+owner_id:user.id,business_name:name
+}));
+await start();
+});
 }
-input:focus, select:focus, textarea:focus {
-  outline: 2px solid var(--cyan);
+
+function openApp(){
+show('app');
+el('welcome').textContent='Welcome, '+(seller?seller.business_name:role.toUpperCase());
+el('roleLabel').textContent=role==='seller'?'Seller Dashboard':role.toUpperCase()+' Dashboard';
+el('servicesNav').classList.toggle('hidden',role!=='seller');
+el('requestsNav').classList.toggle('hidden',role!=='seller');
+dashboard();
 }
-.metric strong {
-  color: var(--cyan);
-  font-size: 26px;
+
+function metric(label,value){
+return '<div class="metric">'+esc(label)+'<strong>'+esc(value)+'</strong></div>';
 }
-#message, #dataStatus, small {
-  color: var(--muted);
+
+function dashboard(){
+return run(async()=>{
+if(role!=='seller'){
+const sellers=check(await db.from('sellers').select('id,business_name'));
+const tickets=check(await db.from('support_tickets').select('id,status'));
+el('content').innerHTML='<div class="grid">'+metric('Accessible Sellers',sellers.length)+metric('Support Tickets',tickets.length)+'</div><div class="card"><h3>Seller Directory</h3>'+sellers.map(s=>'<div class="item">'+esc(s.business_name)+'</div>').join('')+'</div>';
+return;
 }
-nav {
-  gap: 8px;
-  margin-bottom: 20px;
+
+const accounts=check(await db.from('marketplace_accounts')
+.select('*').eq('seller_id',seller.id));
+
+if(!accounts.length){
+el('content').innerHTML='<div class="card"><h3>Business Overview</h3><p>No marketplace accounts connected yet.</p><p class="muted">Your actual performance data will appear after marketplace integration.</p></div>';
+return;
 }
-nav button {
-  background: #1e293b;
-  color: var(--cyan);
-  border: 1px solid #334155;
+
+const ids=accounts.map(a=>a.id);
+const rows=check(await db.from('daily_metrics')
+.select('*').in('account_id',ids)
+.order('day',{ascending:false}).limit(1000));
+
+const sum=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
+const latest=new Map();
+rows.forEach(r=>{if(!latest.has(r.account_id))latest.set(r.account_id,r);});
+const listings=[...latest.values()].reduce((a,r)=>a+Number(r.active_listings||0),0);
+
+el('content').innerHTML='<h3>Business Overview</h3><p class="muted">Summary of up to 1,000 latest available daily records</p><div class="grid">'+
+metric('Revenue',money(sum('sales')))+
+metric('Orders',sum('orders'))+
+metric('Active Listings',listings)+
+metric('Returns',sum('returns'))+
+metric('Ad Spend',money(sum('ad_spend')))+
+metric('Settlement',money(sum('settlement')))+
+'</div><div class="card"><h3>My Marketplaces</h3>'+
+accounts.map(a=>'<div class="item">'+esc(a.marketplace)+' — '+esc(a.account_name)+'</div>').join('')+'</div>';
+});
 }
-h2, h3 {
-  color: var(--text);
+
+function services(){
+if(role!=='seller')return;
+const items=['Seller Onboarding','Account Management','Listing Creation','Listing Optimization','Brand Approval','Category Approval','Ads Management','Payment Reconciliation'];
+el('content').innerHTML='<div class="card"><h3>Our Services</h3>'+items.map((s,i)=>'<div class="item">'+esc(s)+'<br><button data-service="'+esc(s)+'" onclick="requestService(this.dataset.service)">Request Service</button></div>').join('')+'</div>';
 }
-::placeholder {
-  color: #94a3b8;
+
+function requestService(service){
+return run(async()=>{
+check(await db.from('service_requests').insert({
+seller_id:seller.id,service
+}));
+msg('Service request submitted successfully.');
+});
 }
+
+function requests(){
+return run(async()=>{
+const rows=check(await db.from('service_requests')
+.select('*').eq('seller_id',seller.id)
+.order('created_at',{ascending:false}));
+el('content').innerHTML='<div class="card"><h3>My Service Requests</h3>'+
+(rows.length?rows.map(r=>'<div class="item"><strong>'+esc(r.service)+'</strong><p>Status: '+esc(r.status)+'</p><small>'+esc(new Date(r.created_at).toLocaleString())+'</small></div>').join(''):'No requests yet.')+'</div>';
+});
+}
+
+function support(){
+return run(async()=>{
+let query=db.from('support_tickets').select('*').order('created_at',{ascending:false});
+if(role==='seller')query=query.eq('seller_id',seller.id);
+const rows=check(await query);
+let html='';
+if(role==='seller'){
+html='<div class="card"><h3>Raise a Query</h3><input id="subject" placeholder="Query subject"><textarea id="details" placeholder="Describe your problem"></textarea><button class="full" onclick="raiseTicket()">Submit Query</button></div>';
+}
+html+='<div class="card"><h3>Support Tickets</h3>'+
+(rows.length?rows.map(r=>'<div class="item"><strong>'+esc(r.subject)+'</strong><p>'+esc(r.message)+'</p><p>Status: '+esc(r.status)+'</p><small>Reference: '+esc(r.id)+'</small></div>').join(''):'No support tickets yet.')+'</div>';
+el('content').innerHTML=html;
+});
+}
+
+function raiseTicket(){
+return run(async()=>{
+const subject=el('subject').value.trim();
+const message=el('details').value.trim();
+if(!subject||!message)throw new Error('Enter your query subject and details.');
+check(await db.from('support_tickets').insert({
+seller_id:seller.id,subject,message
+}));
+await support();
+msg('Your query has been submitted successfully.');
+});
+}
+
+function logout(){
+return run(async()=>{
+check(await db.auth.signOut());
+user=null;
+seller=null;
+role='seller';
+el('password').value='';
+show('auth');
+});
+}
+
+start().catch(e=>msg(e.message,true));
+
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+</script>
+</body>
+</html>
