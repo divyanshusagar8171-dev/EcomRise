@@ -48,6 +48,8 @@ body.app-open>header{display:none}body.app-open main{max-width:none;padding:0}bo
 <label>Password<input id="password" type="password" autocomplete="current-password"></label>
 <button onclick="login()">Login</button>
 <button onclick="signup()">Create Seller Account</button>
+<button type="button" onclick="run(resendVerification,this)">Resend verification email</button>
+<p class="muted">Enter your email above to resend verification. If the email does not arrive, check spam and contact EcomRise support.</p>
 </section>
 
 <section id="profile" class="card hidden">
@@ -170,11 +172,18 @@ if(p.length<8)throw Error('Use at least 8 characters.');
 let r=check(await db.auth.signUp({
 email:required('email'),
 password:p,
-options:{emailRedirectTo:location.origin+'/EcomRise/'}
+options:{emailRedirectTo:location.origin+(location.hostname.endsWith('.github.io')?'/EcomRise/':'/')}
 }));
 if(r.session)await start();
 else msg('Check your email to verify your account.');
 });
+}
+
+async function resendVerification(){
+const email=required('email');
+if(!el('email').checkValidity())throw Error('Enter a valid email address.');
+check(await db.auth.resend({type:'signup',email,options:{emailRedirectTo:location.origin+(location.hostname.endsWith('.github.io')?'/EcomRise/':'/')}}));
+msg('If your account requires confirmation, check your inbox and spam folder.');
 }
 
 function logout(){
