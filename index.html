@@ -4,9 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#10072b"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise V7</title>
+<title>EcomRise V8</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -33,13 +33,10 @@ small,.muted{color:#64748b}
 footer{text-align:center;color:#64748b;padding:20px}
 label{display:block;font-weight:600}
 @media(min-width:800px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>
+body{background:radial-gradient(ellipse at top right,#29104e 0%,#10072b 48%,#090619 100%);color:#f7f4ff;min-height:100vh;font-family:Arial,sans-serif}header{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#10072b,#361068);border-bottom:1px solid #673ab7;padding:18px 24px}header .brand-logo{width:84px;height:84px;border-radius:18px;flex:none}header p{margin:6px 0;color:#72e9fa}main{padding:24px 16px}.card,.metric{background:#1c1236;color:#f7f4ff;border:1px solid #49316b;box-shadow:0 8px 24px #0003;border-radius:16px}.item{border-color:#49316b}small,.muted,footer{color:#c3b6db}input,select,textarea{background:#100b26;color:#fff;border-color:#7353a0;color-scheme:dark}input:focus,select:focus,textarea:focus{outline:2px solid #00d8ef;outline-offset:2px}button{background:linear-gradient(135deg,#50219b,#7933cf);color:#fff;min-height:44px}button:hover:not(:disabled){filter:brightness(1.12)}nav button.active{background:#00cde7;color:#10072b;box-shadow:0 0 0 2px #6bf1ff}nav button{min-width:110px}#auth,#profile{max-width:470px;margin:24px auto;padding:28px}#auth h2,#profile h2{color:#8df5ff}.metric strong{color:#68ebfa}#message{background:#100b26;border-radius:8px}#message:empty{display:none}button:focus-visible{outline:2px solid #00e5f5;outline-offset:3px}@media(max-width:480px){header{padding:12px 16px}header .brand-logo{width:64px;height:64px}nav button{min-width:92px}main{padding:12px}#auth,#profile{padding:20px}}</style>
 </head>
 <body>
-<header>
-<h1>EcomRise</h1>
-<p>Manage. Optimize. Grow.</p>
-</header>
+<header><img class="brand-logo" src="ecomrise-logo.svg" alt="EcomRise logo"><div><h1>EcomRise</h1><p>Manage. Optimize. Grow.</p></div></header>
 <main>
 <div id="message" role="status"></div>
 
@@ -65,7 +62,7 @@ label{display:block;font-weight:600}
 <div id="content"></div>
 </section>
 </main>
-<footer>EcomRise · Seller Management Platform · V7</footer>
+<footer>EcomRise · Seller Management Platform · V8</footer>
 
 <script>
 const db=window.supabase.createClient(
@@ -90,7 +87,7 @@ return r.data;
 
 function msg(s='',bad=false){
 el('message').textContent=s;
-el('message').style.color=bad?'#b91c1c':'#047857';
+el('message').style.color=bad?'#fda4af':'#6ee7b7';
 }
 
 function show(id){
