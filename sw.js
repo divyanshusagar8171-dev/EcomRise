@@ -1,9 +1,10 @@
-const CACHE = 'ecomrise-v3';
+const CACHE = 'ecomrise-v8';
 
 const FILES = [
   './',
   './index.html',
   './manifest.json',
+  './ecomrise-logo.svg',
   './icon-192(1).png',
   './icon-512(1).png'
 ];
