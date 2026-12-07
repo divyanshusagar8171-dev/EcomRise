@@ -1,4 +1,4 @@
-const CACHE = 'ecomrise-v11';
+const CACHE = 'ecomrise-v12';
 
 const FILES = [
   './',
