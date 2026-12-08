@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cfe4fb"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise V16</title>
+<title>EcomRise V17</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -83,6 +83,7 @@ body:not(.light-mode).app-open{background:radial-gradient(ellipse at top right,#
 body:not(.app-open){background:linear-gradient(135deg,#cfe4fb,#aed3f5)}
 body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:not(.app-open) header{background:#b5d6f5}body.light-mode .card,body.light-mode .metric,body:not(.app-open) .card{background:#daebfc}body.light-mode .app-content input,body.light-mode .app-content select,body.light-mode .app-content textarea,body:not(.app-open) input,body:not(.app-open) select,body:not(.app-open) textarea{background:#eaf4ff}body.light-mode #message,body:not(.app-open) #message{background:#daebfc}
 .founder-section{max-width:950px;margin:24px auto;padding:26px;background:linear-gradient(135deg,#b9d9f7,#daebfc);border:1px solid #9fc6ea;border-radius:20px;color:#16385d;display:flex;gap:26px;align-items:center}.founder-copy{flex:1;min-width:0}.founder-label{font-size:11px;letter-spacing:2px;font-weight:700;color:#205c9c}.founder-copy h2{font-size:30px;margin:10px 0 5px}.founder-copy h3{font-size:18px;color:#256fb8;margin:0 0 10px}.founder-copy p{line-height:1.65}.founder-subtitle{font-weight:600}.founder-vision{padding:14px 18px;border-left:4px solid #256fb8;background:#e4f2ff;border-radius:8px}.founder-vision p{margin:6px 0 0}.founder-photo{width:32%;max-width:290px;border-radius:16px;object-fit:contain;box-shadow:0 8px 22px #17375b22}.app-open #public-founder{display:none}@media(max-width:650px){.founder-section{flex-direction:column;padding:20px}.founder-photo{width:70%;max-width:230px}.founder-copy h2{font-size:25px}}
+.leadership-ceo{margin:22px 0;padding:18px;border:1px solid #9fc6ea;border-radius:12px;background:#cfe4fb}.leadership-ceo h2{margin:8px 0 4px}.leadership-ceo h3{margin:0}
 </style>
 </head>
 <body>
@@ -100,7 +101,7 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 <p class="muted">Enter your email above to resend verification. If the email does not arrive, check spam and contact EcomRise support.</p>
 </section>
 
-<div id="public-founder"><section class="founder-section" aria-label="About the founder"><div class="founder-copy"><span class="founder-label">MEET THE FOUNDER</span><h2>Divyanshu Sagar</h2><h3>Founder &amp; CEO · EcomRise</h3><p class="founder-subtitle">E-commerce Growth Strategist &amp; Marketplace Management Professional</p><p>Divyanshu Sagar founded EcomRise to help sellers build, manage and grow their online businesses through practical marketplace expertise, structured support and data-driven strategies.</p><p>His focus includes seller account management, catalog optimization, digital advertising, account health and business performance across leading marketplaces, including Flipkart, Amazon and Meesho.</p><div class="founder-vision"><strong>Founder’s Vision</strong><p>Empowering sellers with the right strategy, technology and expertise to rise beyond ordinary.</p></div></div></section></div>
+<div id="public-founder"><section class="founder-section" aria-label="About the founder"><div class="founder-copy"><span class="founder-label">MEET THE FOUNDER</span><h2>Divyanshu Sagar</h2><h3>Founder · EcomRise</h3><p class="founder-subtitle">E-commerce Growth Strategist &amp; Marketplace Management Professional</p><p>Divyanshu Sagar founded EcomRise to help sellers build, manage and grow their online businesses through practical marketplace expertise, structured support and data-driven strategies.</p><p>His focus includes seller account management, catalog optimization, digital advertising, account health and business performance across leading marketplaces, including Flipkart, Amazon and Meesho.</p><div class="leadership-ceo"><span class="founder-label">CHIEF EXECUTIVE OFFICER</span><h2>Tanu Sahrawat</h2><h3>CEO · EcomRise</h3></div><div class="founder-vision"><strong>Founder’s Vision</strong><p>Empowering sellers with the right strategy, technology and expertise to rise beyond ordinary.</p></div></div></section></div>
 <section id="profile" class="card hidden">
 <h2>Business Profile</h2>
 <label>Business name<input id="business"></label>
@@ -113,7 +114,7 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 <div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
 </section>
 </main>
-<footer>EcomRise · Seller Management Platform · V16</footer>
+<footer>EcomRise · Seller Management Platform · V17</footer>
 
 <script>
 const db=window.supabase.createClient(
@@ -707,7 +708,7 @@ async function saveDisplayName(){let n=required('displayName');if(n.length>80)th
 function settingsPage(){render(card('Appearance',`<p class="muted">Choose the appearance on this device.</p><label>Theme<select id="themeChoice"><option value="dark" ${document.body.classList.contains('light-mode')?'':'selected'}>Midnight Dark</option><option value="light" ${document.body.classList.contains('light-mode')?'selected':''}>Professional Light</option></select></label><button onclick="saveTheme()">Apply Theme</button>`)+card('Account Security',`<label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password"></label><button onclick="run(changePassword,this)">Update Password</button><p class="muted">If your session is old, sign in again before changing your password.</p>`)+card('Session','<button onclick="logout()">Sign out</button>'));}
 function saveTheme(){try{localStorage.setItem('ecomrise-theme-v2',val('themeChoice'));applyTheme();msg('Theme saved on this device.');}catch{msg('Unable to save device preference.',true);}}
 async function changePassword(){let p=el('newPassword').value;if(p.length<8)throw Error('Use at least 8 characters.');if(p!==el('confirmPassword').value)throw Error('Passwords do not match.');check(await db.auth.updateUser({password:p}));el('newPassword').value='';el('confirmPassword').value='';msg('Password updated successfully.');}
-function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V16</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
+function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V17</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
 
 run(start);
 
