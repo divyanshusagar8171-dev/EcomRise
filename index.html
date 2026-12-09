@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cfe4fb"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise V18.1</title>
+<title>EcomRise V19</title>
 
 <style>
 *{box-sizing:border-box}
@@ -140,7 +140,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;heigh
 <div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
 </section>
 </main>
-<footer>EcomRise · Seller Management Platform · V18.1</footer>
+<footer>EcomRise · Seller Management Platform · V19</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
@@ -359,7 +359,8 @@ let pages=[
 ['Quick Commerce','quickPage'],
 ['Business Operations','operationsPage'],
 ['Digital KAM','kamPage'],
-['Listing Studio','listingPage'],
+['AI Listing Studio','listingAIPage'],
+['Manual Listing Draft','listingPage'],
 ['Business Tools','toolsPage'],
 ['Activity & Notifications','updatesPage'],
 ['Support','support'],
@@ -371,7 +372,7 @@ if(staff())pages.splice(1,0,['Sellers','directory']);
 if(admin())pages.push(['Assignments','assignments']);
 pages.push(['My Profile','profilePage'],['Settings','settingsPage'],['Help & About','helpPage']);
 
-const symbols={dashboard:'▦',directory:'♙',services:'◇',plansPage:'◆',myPlansPage:'▣',marketplacePage:'▤',quickPage:'ϟ',operationsPage:'◈',kamPage:'✦',listingPage:'▧',toolsPage:'⊞',updatesPage:'◉',support:'◉',tasks:'✓',reports:'▥',assignments:'↔',profilePage:'○',settingsPage:'⚙',helpPage:'?'};
+const symbols={dashboard:'▦',directory:'♙',services:'◇',plansPage:'◆',myPlansPage:'▣',marketplacePage:'▤',quickPage:'ϟ',operationsPage:'◈',kamPage:'✦',listingAIPage:'✦',listingPage:'▧',toolsPage:'⊞',updatesPage:'◉',support:'◉',tasks:'✓',reports:'▥',assignments:'↔',profilePage:'○',settingsPage:'⚙',helpPage:'?'};
 el('nav').innerHTML=pages.map(([t,f])=>`<button type="button" data-page="${f}" onclick="navigate(${f},this)" ${f==='dashboard'?'class="active" aria-current="page"':''} ><span class="nav-symbol" aria-hidden="true">${symbols[f]||'·'}</span>${t}</button>`).join('');
 
 applyTheme();
@@ -774,7 +775,7 @@ async function saveDisplayName(){let n=required('displayName');if(n.length>80)th
 function settingsPage(){render(card('Appearance',`<p class="muted">Choose the appearance on this device.</p><label>Theme<select id="themeChoice"><option value="dark" ${document.body.classList.contains('light-mode')?'':'selected'}>Midnight Dark</option><option value="light" ${document.body.classList.contains('light-mode')?'selected':''}>Professional Light</option></select></label><button onclick="saveTheme()">Apply Theme</button>`)+card('Account Security',`<label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password"></label><button onclick="run(changePassword,this)">Update Password</button><p class="muted">If your session is old, sign in again before changing your password.</p>`)+card('Session','<button onclick="logout()">Sign out</button>'));}
 function saveTheme(){try{localStorage.setItem('ecomrise-theme-v2',val('themeChoice'));applyTheme();msg('Theme saved on this device.');}catch{msg('Unable to save device preference.',true);}}
 async function changePassword(){let p=el('newPassword').value;if(p.length<8)throw Error('Use at least 8 characters.');if(p!==el('confirmPassword').value)throw Error('Passwords do not match.');check(await db.auth.updateUser({password:p}));el('newPassword').value='';el('confirmPassword').value='';msg('Password updated successfully.');}
-function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V18.1</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
+function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V19</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
 
 function kamAnalyze(m){
  const v=k=>m[k]===null||m[k]===undefined||m[k]===""?null:Number(m[k]);
@@ -846,6 +847,42 @@ function listingGenerate(){
  const output=["Marketplace: "+d.platform,"SKU: "+(d.sku||"Not provided"),"Title: "+r.title,"Description: "+r.description,"Search keywords: "+r.keywords.join(sep),"Key features:\n"+r.features.map(x=>"- "+x).join("\n"),"Verified attributes:\n"+r.detail.join("\n"),"Review checklist: "+(r.missing.join(", ")||"Basic inputs supplied")+". Verify category-required fields, regulatory labels, image standards and current marketplace rules before upload."].join("\n\n");
  const aiPrompt="Create a professional "+d.platform+" listing using only these verified product details. Do not invent claims, certifications, dimensions or ingredients. Provide title (target "+r.limit+" characters), description, search keywords separated by "+JSON.stringify(sep)+", key features and a missing-attribute checklist. Product details: "+JSON.stringify(d);
  el("lsResult").innerHTML=card("Listing draft",'<p class="muted">Title: '+r.title.length+' / '+r.limit+' character working target. Review category-specific limits.</p><textarea id="lsExport" rows="16">'+esc(output)+'</textarea><div class="v18-actions"><button onclick="v18Copy(\'lsExport\')">Copy listing</button><button onclick="v18Download(\'EcomRise-listing.txt\',el(\'lsExport\').value)">Download draft</button></div>')+card("Optional AI refinement",'<p class="muted">Copy this prompt into your existing ChatGPT account if you want generative refinement. No API is connected and nothing is sent automatically.</p><textarea id="lsPrompt" rows="5" readonly>'+esc(aiPrompt)+'</textarea><button onclick="v18Copy(\'lsPrompt\')">Copy AI prompt</button>');
+}
+
+
+function listingAIPage(){
+ render('<section class="v18-hero"><small>ECOMRISE INTELLIGENCE / V19</small><h2>AI Listing Studio</h2><p>Upload product images. Let the vision model prepare the listing.</p><span class="v18-tag">Image-first · AI pilot</span></section>'+card('1. Upload product photos','<p class="muted">Choose up to three clear product images. Clicking Generate sends the images and optional notes to the configured AI provider. Do not upload confidential or personal information.</p><label>Marketplace'+sel('aiPlatform',['Flipkart','Meesho','Amazon','Shopsy'])+'</label><label>Product photos<input id="aiPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="aiPreview(this)"></label><div id="aiPreviews" class="v18-actions"></div><label>Optional verified details (only if known)<textarea id="aiNotes" maxlength="1500" placeholder="Optional: SKU, measured dimensions, material or other confirmed facts"></textarea></label><button onclick="run(aiGenerate,this,\'Analyzing product photos…\')">Generate AI listing</button><p class="muted">Administrator pilot. Requires server-side AI activation. No listing is published automatically.</p>')+'<div id="aiResult" aria-live="polite"></div>');
+}
+function aiPreview(input){
+ const area=el('aiPreviews');area.replaceChildren();
+ if(input.files.length>3){input.value='';msg('Choose up to three images.',true);return;}
+ for(const file of input.files){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){input.value='';area.replaceChildren();msg('Choose JPEG, PNG or WebP images up to 15 MB each.',true);return;}
+ const img=document.createElement('img');img.className='v18-preview';img.alt='Product photo';const u=URL.createObjectURL(file);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u;area.append(img);
+ }
+}
+async function aiImage(file){
+ const bitmap=await createImageBitmap(file);
+ try{const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',0.82).split(',')[1];if(data.length>2000000)throw Error('Image is too large after compression.');return {mime:'image/jpeg',data};}finally{bitmap.close();}
+}
+async function aiGenerate(){
+ const photos=[...el('aiPhotos').files];if(!photos.length||photos.length>3)throw Error('Choose one to three product photos.');
+ el('aiResult').replaceChildren();
+ el('er-load-detail').textContent='Preparing product images';
+ const images=await Promise.all(photos.map(aiImage));
+ el('er-load-detail').textContent='AI is identifying the product and writing catalog content';
+ const platform=val('aiPlatform');
+ const result=await db.functions.invoke('listing-ai',{body:{platform,images,notes:val('aiNotes')}});
+ if(result.error){let detail='';try{detail=(await result.error.context.json()).error;}catch{}throw Error(detail||result.error.message||'AI request failed.');}
+ const r=result.data?.listing;if(!r||typeof r.title!=='string')throw Error('AI response incomplete.');
+ const sep=platform==='Flipkart'?'::':', ';
+ const blocks=[['Product name',r.productName],['Category',r.category],['Color',r.color],['Material',r.material],['Size',r.size],['Pack',r.pack],['SEO title',r.title],['Description',r.description],['Search keywords',r.keywords.join(sep)],['Key features',r.features.join('\n')],['Other features',r.otherFeatures.join('\n')]];
+ el('aiResult').innerHTML=card('2. AI generated listing — review and edit','<p class="muted">Suggested content based on uploaded images. Verify all product claims before publishing. Blank attributes require confirmation.</p>'+blocks.map(([label,value],i)=>'<label>'+esc(label)+'<textarea id="aiOut'+i+'" rows="'+(label==='Description'?8:label==='Search keywords'?4:2)+'">'+esc(value||'')+'</textarea></label><button onclick="v18Copy(\'aiOut'+i+'\')">Copy '+esc(label)+'</button>').join(''))+card('3. Review required',r.review.map(x=>item(esc(x))).join('')+'<p class="muted">These are checks to complete, not confirmed product attributes.</p><button onclick="aiExport()">Download listing</button>');
+ el('aiResult').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function aiExport(){
+ const names=['Product name','Category','Color','Material','Size','Pack','SEO title','Description','Search keywords','Key features','Other features'];
+ v18Download('EcomRise-AI-listing.txt',names.map((x,i)=>x+': '+val('aiOut'+i)).join('\n\n'));
 }
 
 run(start,null,'Starting EcomRise…');
