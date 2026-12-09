@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cfe4fb"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise V17</title>
+<title>EcomRise V18</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -85,6 +85,13 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 .founder-section{max-width:950px;margin:24px auto;padding:26px;background:linear-gradient(135deg,#b9d9f7,#daebfc);border:1px solid #9fc6ea;border-radius:20px;color:#16385d;display:flex;gap:26px;align-items:center}.founder-copy{flex:1;min-width:0}.founder-label{font-size:11px;letter-spacing:2px;font-weight:700;color:#205c9c}.founder-copy h2{font-size:30px;margin:10px 0 5px}.founder-copy h3{font-size:18px;color:#256fb8;margin:0 0 10px}.founder-copy p{line-height:1.65}.founder-subtitle{font-weight:600}.founder-vision{padding:14px 18px;border-left:4px solid #256fb8;background:#e4f2ff;border-radius:8px}.founder-vision p{margin:6px 0 0}.founder-photo{width:32%;max-width:290px;border-radius:16px;object-fit:contain;box-shadow:0 8px 22px #17375b22}.app-open #public-founder{display:none}@media(max-width:650px){.founder-section{flex-direction:column;padding:20px}.founder-photo{width:70%;max-width:230px}.founder-copy h2{font-size:25px}}
 .leadership-ceo{margin:22px 0;padding:18px;border:1px solid #9fc6ea;border-radius:12px;background:#cfe4fb}.leadership-ceo h2{margin:8px 0 4px}.leadership-ceo h3{margin:0}
 </style>
+
+<style>
+.v18-hero{padding:26px 24px;border-radius:18px;background:linear-gradient(135deg,#0b2854,#2563a5);color:#fff;margin:0 0 18px;box-shadow:0 8px 25px #173b6820}
+.v18-hero h2{font-size:clamp(24px,4vw,34px);margin:9px 0;color:#fff}.v18-hero p{color:#e3efff;margin:0 0 12px}.v18-hero small{letter-spacing:.12em;color:#d0e5ff;font-weight:700}
+.v18-tag{display:inline-block;border:1px solid #7197c7;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}.v18-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 16px}
+.v18-fields label{min-width:0}.v18-actions{display:flex;flex-wrap:wrap;gap:10px}.v18-preview{width:150px;height:150px;object-fit:contain;border-radius:10px;background:#fff;margin:10px 0}#kamResult,#lsResult{margin-top:16px}
+</style>
 </head>
 <body>
 <header><img class="brand-logo" src="ecomrise-logo.svg" alt="EcomRise logo"><div><h1>EcomRise</h1><p>Rise Beyond Ordinary.</p></div></header>
@@ -114,7 +121,7 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 <div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
 </section>
 </main>
-<footer>EcomRise · Seller Management Platform · V17</footer>
+<footer>EcomRise · Seller Management Platform · V18</footer>
 
 <script>
 const db=window.supabase.createClient(
@@ -294,6 +301,8 @@ let pages=[
 ['Marketplaces','marketplacePage'],
 ['Quick Commerce','quickPage'],
 ['Business Operations','operationsPage'],
+['Digital KAM','kamPage'],
+['Listing Studio','listingPage'],
 ['Business Tools','toolsPage'],
 ['Activity & Notifications','updatesPage'],
 ['Support','support'],
@@ -305,7 +314,7 @@ if(staff())pages.splice(1,0,['Sellers','directory']);
 if(admin())pages.push(['Assignments','assignments']);
 pages.push(['My Profile','profilePage'],['Settings','settingsPage'],['Help & About','helpPage']);
 
-const symbols={dashboard:'▦',directory:'♙',services:'◇',plansPage:'◆',myPlansPage:'▣',marketplacePage:'▤',quickPage:'ϟ',operationsPage:'◈',toolsPage:'⊞',updatesPage:'◉',support:'◉',tasks:'✓',reports:'▥',assignments:'↔',profilePage:'○',settingsPage:'⚙',helpPage:'?'};
+const symbols={dashboard:'▦',directory:'♙',services:'◇',plansPage:'◆',myPlansPage:'▣',marketplacePage:'▤',quickPage:'ϟ',operationsPage:'◈',kamPage:'✦',listingPage:'▧',toolsPage:'⊞',updatesPage:'◉',support:'◉',tasks:'✓',reports:'▥',assignments:'↔',profilePage:'○',settingsPage:'⚙',helpPage:'?'};
 el('nav').innerHTML=pages.map(([t,f])=>`<button type="button" data-page="${f}" onclick="navigate(${f},this)" ${f==='dashboard'?'class="active" aria-current="page"':''} ><span class="nav-symbol" aria-hidden="true">${symbols[f]||'·'}</span>${t}</button>`).join('');
 
 applyTheme();
@@ -708,7 +717,79 @@ async function saveDisplayName(){let n=required('displayName');if(n.length>80)th
 function settingsPage(){render(card('Appearance',`<p class="muted">Choose the appearance on this device.</p><label>Theme<select id="themeChoice"><option value="dark" ${document.body.classList.contains('light-mode')?'':'selected'}>Midnight Dark</option><option value="light" ${document.body.classList.contains('light-mode')?'selected':''}>Professional Light</option></select></label><button onclick="saveTheme()">Apply Theme</button>`)+card('Account Security',`<label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password"></label><button onclick="run(changePassword,this)">Update Password</button><p class="muted">If your session is old, sign in again before changing your password.</p>`)+card('Session','<button onclick="logout()">Sign out</button>'));}
 function saveTheme(){try{localStorage.setItem('ecomrise-theme-v2',val('themeChoice'));applyTheme();msg('Theme saved on this device.');}catch{msg('Unable to save device preference.',true);}}
 async function changePassword(){let p=el('newPassword').value;if(p.length<8)throw Error('Use at least 8 characters.');if(p!==el('confirmPassword').value)throw Error('Passwords do not match.');check(await db.auth.updateUser({password:p}));el('newPassword').value='';el('confirmPassword').value='';msg('Password updated successfully.');}
-function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V17</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
+function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V18</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
+
+function kamAnalyze(m){
+ const v=k=>m[k]===null||m[k]===undefined||m[k]===""?null:Number(m[k]);
+ const pct=(a,b)=>a!==null&&b>0?100*a/b:null;
+ const ratio=(a,b)=>a!==null&&b>0?a/b:null;
+ const sales=v("sales"),orders=v("orders"),views=v("impressions"),clicks=v("clicks"),ret=v("returns"),cancel=v("cancellations"),spend=v("adSpend"),adSales=v("adSales");
+ const ctr=pct(clicks,views),cvr=pct(orders,clicks),rr=pct(ret,orders),cr=pct(cancel,orders),roas=ratio(adSales,spend),acos=pct(spend,adSales);
+ const actions=[];
+ if(cr!==null&&cr>=5)actions.push(["Urgent","Cancellation risk","Check inventory accuracy, dispatch capacity and cancellation reasons."]);
+ if(rr!==null&&rr>=10)actions.push(["High","Returns review","Audit return reasons, listing accuracy, sizing and packaging."]);
+ if(ctr!==null&&ctr<1)actions.push(["High","Improve discovery","Test main images, relevant search terms and competitive prices."]);
+ if(cvr!==null&&cvr<2)actions.push(["High","Improve conversion","Review price, product detail accuracy, reviews and delivery promise."]);
+ if(roas!==null&&roas<2)actions.push(["High","Ads efficiency","Review targeting and contribution margin before increasing spend."]);
+ if(spend>0&&adSales===null)actions.push(["Review","Ads attribution missing","Enter attributed ad revenue to calculate ROAS."]);
+ if(orders===0&&views>0)actions.push(["High","No orders recorded","Check listing availability, offer price and funnel performance."]);
+ if([ctr,cvr,rr,cr,roas].every(x=>x===null))actions.push(["Review","Insufficient funnel data","Enter comparable period metrics to enable diagnosis."]);
+ if(!actions.length)actions.push(["Monitor","Maintain performance","Compare against the prior period and actual category benchmarks before changing bids or prices."]);
+ return {sales,orders,ctr,cvr,rr,cr,roas,acos,aov:ratio(sales,orders),actions};
+}
+
+function listingDraft(d){
+ const clean=x=>String(x||"").trim().replace(/\s+/g," ");
+ const name=clean(d.name),category=clean(d.category),features=String(d.features||"").split(/[\n;]+/).map(clean).filter(Boolean).slice(0,8);
+ if(!name||!category||!features.length)throw Error("Enter product name, category and at least one verified feature.");
+ const limit=d.platform==="Flipkart"?80:120;
+ const raw=[name,...features.slice(0,2)].join(" | ");
+ let title=raw.length<=limit?raw:raw.slice(0,limit+1).replace(/\s+\S*$/,"").replace(/[ |]+$/,"");
+ if(!title||title.length>limit)title=raw.slice(0,limit).trim();
+ const keys=[name,category,...features,clean(d.material),clean(d.color)].filter(Boolean);
+ const keywords=[...new Set(keys.map(s=>s.toLowerCase()))];
+ const detail=[clean(d.material)&&"Material: "+clean(d.material),clean(d.color)&&"Color: "+clean(d.color),clean(d.size)&&"Size: "+clean(d.size),clean(d.pack)&&"Pack: "+clean(d.pack)].filter(Boolean);
+ const description=[name+" — "+category+".",features.join(". ")+".",...detail.map(x=>x+".")].join(" ");
+ const missing=["material","color","size","pack","sku"].filter(k=>!clean(d[k]));
+ return {title,description,keywords,features,missing,limit,detail};
+}
+
+function v18Number(id){const e=el(id);if(e.value.trim()==="")return null;const n=Number(e.value);if(!Number.isFinite(n)||n<0)throw Error("Enter non-negative numbers.");return n;}
+
+function v18Download(name,content,type="text/plain"){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+function v18Copy(id){run(async()=>{const t=el(id);if(!t||!t.value)throw Error("Generate a draft first.");if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t.value);}else{t.select();if(!document.execCommand("copy"))throw Error("Copy the text manually.");}msg("Copied.");});}
+
+function v18Fields(fields,prefix){return '<div class="v18-fields">'+fields.map(([k,l,kind])=>'<label>'+esc(l)+(kind==="area"?'<textarea id="'+prefix+k+'" rows="3" maxlength="1000"></textarea>':'<input id="'+prefix+k+'" '+(kind==="number"?'type="number" min="0" step="any"':'maxlength="160"')+'>')+'</label>').join("")+'</div>';}
+
+function kamPage(){
+ const fields=[["sales","Net sales (₹)","number"],["orders","Orders","number"],["impressions","Impressions","number"],["clicks","Clicks","number"],["returns","Returns","number"],["cancellations","Cancellations","number"],["adSpend","Ad spend (₹)","number"],["adSales","Ad-attributed revenue (₹)","number"]];
+ render('<section class="v18-hero"><small>ECOMRISE INTELLIGENCE / 01</small><h2>Digital KAM</h2><p>Turn marketplace performance into a prioritized operating plan.</p><span class="v18-tag">Rule-based analysis · manual data</span></section>'+card("Performance workspace",'<p class="muted">Use a consistent reporting period. Empty fields are treated as unknown. Thresholds are indicative, not platform policy or category benchmarks.</p><div class="v18-fields"><label>Marketplace'+sel("kamPlatform",["Flipkart","Meesho","Amazon","Shopsy","Other"])+'</label><label>Period'+sel("kamPeriod",["Last 7 days","Last 30 days","Custom period"])+'</label></div>'+v18Fields(fields,"kam_")+'<button onclick="run(kamGenerate)">Analyze performance</button>')+'<div id="kamResult" aria-live="polite"></div>');
+}
+
+function kamGenerate(){
+ const m={};["sales","orders","impressions","clicks","returns","cancellations","adSpend","adSales"].forEach(k=>m[k]=v18Number("kam_"+k));
+ if(Object.values(m).every(x=>x===null))throw Error("Enter at least one metric.");
+ const r=kamAnalyze(m),fmt=(x,s)=>x===null?"Not available":x.toFixed(2)+s;
+ const metrics=[["CTR",fmt(r.ctr,"%")],["Order / click",fmt(r.cvr,"%")],["Return / order",fmt(r.rr,"%")],["Cancel / order",fmt(r.cr,"%")],["ROAS",fmt(r.roas,"×")],["ACOS",fmt(r.acos,"%")],["Order value",r.aov===null?"Not available":money(r.aov)]];
+ const context=val("kamPlatform")+" / "+val("kamPeriod");
+ const report=["EcomRise | Digital KAM",context,...metrics.map(x=>x.join(": ")),"Priorities:",...r.actions.map(x=>x.join(" — ")),"7-day plan: Day 1 audit data and account health; Days 2–3 fix listing and inventory issues; Days 4–5 review pricing and ad targeting; Days 6–7 compare results and document actions.","Indicative thresholds. No marketplace changes have been made."].join("\n");
+ el("kamResult").innerHTML=card("Performance intelligence",grid(metrics.map(x=>metric(x[0],x[1])).join("")))+card("Priority action plan",r.actions.map(x=>item('<span class="v18-tag">'+esc(x[0])+'</span> <b>'+esc(x[1])+'</b><p>'+esc(x[2])+'</p>')).join("")+'<p><b>7-day plan:</b> audit → fix listings and stock → review pricing and ads → compare results.</p>')+card("Export KAM report",'<textarea id="kamExport" rows="11" readonly>'+esc(report)+'</textarea><div class="v18-actions"><button onclick="v18Copy(\'kamExport\')">Copy report</button><button onclick="v18Download(\'EcomRise-KAM-report.txt\',el(\'kamExport\').value)">Download report</button></div>');
+}
+
+function listingPage(){
+ render('<section class="v18-hero"><small>ECOMRISE INTELLIGENCE / 02</small><h2>Listing Studio</h2><p>Prepare consistent marketplace catalog drafts from verified product details.</p><span class="v18-tag">Template generator · human review</span></section>'+card("Product information",'<p class="muted">Provide only verified attributes. Images are previewed locally; the tool does not infer product facts from photos.</p><label>Marketplace'+sel("ls_platform",["Flipkart","Meesho","Amazon","Shopsy"])+'</label>'+v18Fields([["name","Product name (without brand, if required)"],["category","Category"],["sku","SKU"],["material","Material / ingredients"],["color","Color"],["size","Size / dimensions"],["pack","Pack / quantity"],["features","Verified features (one per line)","area"]],"ls_")+'<label>Reference image (optional)<input id="ls_image" type="file" accept="image/*" onchange="listingImage(this)"></label><div id="ls_preview"></div><button onclick="run(listingGenerate)">Generate listing draft</button>')+'<div id="lsResult" aria-live="polite"></div>');
+}
+
+function listingImage(input){const f=input.files?.[0];const p=el("ls_preview");p.replaceChildren();if(!f)return;if(!f.type.startsWith("image/")||f.size>10*1024*1024){input.value="";msg("Use an image smaller than 10 MB.",true);return;}const img=document.createElement("img");img.className="v18-preview";img.alt="Local product reference";const u=URL.createObjectURL(f);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u;p.append(img);}
+
+function listingGenerate(){
+ const d={};["platform","name","category","sku","material","color","size","pack","features"].forEach(k=>d[k]=val("ls_"+k));
+ const r=listingDraft(d),sep=d.platform==="Flipkart"?"::":", ";
+ const output=["Marketplace: "+d.platform,"SKU: "+(d.sku||"Not provided"),"Title: "+r.title,"Description: "+r.description,"Search keywords: "+r.keywords.join(sep),"Key features:\n"+r.features.map(x=>"- "+x).join("\n"),"Verified attributes:\n"+r.detail.join("\n"),"Review checklist: "+(r.missing.join(", ")||"Basic inputs supplied")+". Verify category-required fields, regulatory labels, image standards and current marketplace rules before upload."].join("\n\n");
+ const aiPrompt="Create a professional "+d.platform+" listing using only these verified product details. Do not invent claims, certifications, dimensions or ingredients. Provide title (target "+r.limit+" characters), description, search keywords separated by "+JSON.stringify(sep)+", key features and a missing-attribute checklist. Product details: "+JSON.stringify(d);
+ el("lsResult").innerHTML=card("Listing draft",'<p class="muted">Title: '+r.title.length+' / '+r.limit+' character working target. Review category-specific limits.</p><textarea id="lsExport" rows="16">'+esc(output)+'</textarea><div class="v18-actions"><button onclick="v18Copy(\'lsExport\')">Copy listing</button><button onclick="v18Download(\'EcomRise-listing.txt\',el(\'lsExport\').value)">Download draft</button></div>')+card("Optional AI refinement",'<p class="muted">Copy this prompt into your existing ChatGPT account if you want generative refinement. No API is connected and nothing is sent automatically.</p><textarea id="lsPrompt" rows="5" readonly>'+esc(aiPrompt)+'</textarea><button onclick="v18Copy(\'lsPrompt\')">Copy AI prompt</button>');
+}
 
 run(start);
 
