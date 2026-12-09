@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cfe4fb"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
-<title>EcomRise V18</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<title>EcomRise V18.1</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef3f8;color:#0f172a;font:16px Arial,sans-serif}
@@ -92,8 +92,27 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 .v18-tag{display:inline-block;border:1px solid #7197c7;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}.v18-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 16px}
 .v18-fields label{min-width:0}.v18-actions{display:flex;flex-wrap:wrap;gap:10px}.v18-preview{width:150px;height:150px;object-fit:contain;border-radius:10px;background:#fff;margin:10px 0}#kamResult,#lsResult{margin-top:16px}
 </style>
+
+<style>
+#er-loadbar{position:fixed;top:0;left:0;right:0;height:4px;z-index:1001;overflow:hidden;background:#b8d6f4;pointer-events:none}
+#er-loadbar::after{content:"";display:block;width:38%;height:100%;border-radius:8px;background:#176bd0;animation:er-slide 1.2s ease-in-out infinite}
+#er-feedback{position:fixed;z-index:1000;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:12px;padding:12px 17px;background:#fff;color:#17365d;border:1px solid #9fc6ea;border-radius:14px;box-shadow:0 10px 36px #0c2e5d35;pointer-events:none}
+#er-feedback strong,#er-feedback small{display:block;color:inherit;overflow-wrap:anywhere}
+#er-feedback strong{font-size:14px;line-height:1.4}#er-feedback small{font-size:12px;margin-top:3px;color:#486785}
+#er-feedback[data-state="error"]{border-color:#db8e98;color:#a61b35}#er-feedback[data-state="done"]{border-color:#8bbfa9;color:#176445}
+.er-spinner{display:inline-block;width:22px;height:22px;flex:0 0 22px;border:3px solid #dbeafb;border-top-color:#256fb8;border-radius:50%;animation:er-spin .75s linear infinite}
+#er-feedback:not([data-state="loading"]) .er-spinner{display:none}
+#er-feedback[data-state="done"]::before{content:"✓";font-size:22px;font-weight:bold}
+#er-feedback[data-state="error"]::before{content:"!";font-size:22px;font-weight:bold}
+body button[aria-busy="true"]{cursor:wait!important}
+button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;vertical-align:middle;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:er-spin .75s linear infinite}
+@keyframes er-spin{to{transform:rotate(360deg)}}@keyframes er-slide{0%{transform:translateX(-105%)}100%{transform:translateX(365%)}}
+@media(prefers-reduced-motion:reduce){.er-spinner,button[aria-busy="true"]::after,#er-loadbar::after{animation:none}#er-loadbar::after{width:100%}}
+</style>
 </head>
 <body>
+<div id="er-loadbar" aria-hidden="true"></div>
+<div id="er-feedback" data-state="loading" role="status" aria-live="polite" aria-atomic="true"><span class="er-spinner" aria-hidden="true"></span><div><strong id="er-load-title">Starting EcomRise…</strong><small id="er-load-detail">Connecting to your workspace</small></div></div>
 <header><img class="brand-logo" src="ecomrise-logo.svg" alt="EcomRise logo"><div><h1>EcomRise</h1><p>Rise Beyond Ordinary.</p></div></header>
 <main>
 <div id="message" role="status"></div>
@@ -121,9 +140,11 @@ body.light-mode .app-sidebar{background:#b9d9f7}body.light-mode .app-top,body:no
 <div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
 </section>
 </main>
-<footer>EcomRise · Seller Management Platform · V18</footer>
+<footer>EcomRise · Seller Management Platform · V18.1</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
+if(!window.supabase){document.getElementById('er-loadbar').classList.add('hidden');document.getElementById('er-feedback').dataset.state='error';document.getElementById('er-load-title').textContent='Unable to start EcomRise';document.getElementById('er-load-detail').textContent='Check your internet connection and reload the page.';throw Error('Supabase client unavailable');}
 const db=window.supabase.createClient(
 'https://qatsixsynlgmkdvxwldc.supabase.co',
 'sb_publishable_GWFJmSVacwds_X4RRkYCzw_5PimBj38'
@@ -188,17 +209,53 @@ let d=new Date(v);
 return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-async function run(fn,button=null){
-if(busy)return false;
-busy=true;
-msg();
-if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-try{await fn();return true;}
-catch(e){msg(e.message||'Request failed',true);return false;}
-finally{
-busy=false;
-if(button){button.disabled=false;button.removeAttribute('aria-busy');}
+
+let erActionButton=null,erSlowTimer=null,erHideTimer=null;
+document.addEventListener('click',event=>{
+ const button=event.target instanceof Element?event.target.closest('button'):null;
+ if(event.isTrusted&&busy&&button){event.preventDefault();event.stopImmediatePropagation();return;}
+ if(button){erActionButton=button;queueMicrotask(()=>{if(erActionButton===button)erActionButton=null;});}
+},true);
+function operationLabel(button,fn,explicit){
+ if(explicit)return explicit;
+ const label=button?.textContent?.trim().replace(/\s+/g," ").replace(/^[^\p{L}\p{N}]+/u,"");
+ if(button?.dataset?.page&&label)return "Loading "+label+"…";
+ if(label){
+ const names={"Login":"Signing in…","Create Seller Account":"Creating your account…","Continue":"Saving business profile…","Logout":"Signing out…","Sign out":"Signing out…","Resend verification email":"Sending verification email…","Generate listing draft":"Generating listing draft…","Analyze performance":"Analyzing performance…"};
+ return names[label]||label+" — processing…";
+ }
+ return fn?.name==="start"?"Starting EcomRise…":"Processing your request…";
 }
+function erBegin(title){
+ clearTimeout(erHideTimer);clearTimeout(erSlowTimer);
+ const box=el('er-feedback');box.dataset.state='loading';box.classList.remove('hidden');
+ el('er-loadbar').classList.remove('hidden');el('er-load-title').textContent=title;
+ el('er-load-detail').textContent='Request in progress';
+ erSlowTimer=setTimeout(()=>{if(busy)el('er-load-detail').textContent=navigator.onLine?'Still working — please avoid submitting again.':'Connection appears offline — request may be delayed.';},8000);
+}
+function erEnd(ok){
+ clearTimeout(erSlowTimer);clearTimeout(erHideTimer);
+ el('er-loadbar').classList.add('hidden');
+ const box=el('er-feedback');box.dataset.state=ok?'done':'error';
+ el('er-load-title').textContent=ok?'Ready':'Request failed';
+ el('er-load-detail').textContent=ok?'Processing finished':'See the error message for details';
+ erHideTimer=setTimeout(()=>box.classList.add('hidden'),ok?1200:4500);
+}
+async function run(fn,button=null,explicit=''){
+ if(busy)return false;
+ const active=button||erActionButton;
+ const originallyDisabled=active?.disabled;
+ busy=true;msg();erBegin(operationLabel(active,fn,explicit));
+ if(active){active.disabled=true;active.setAttribute('aria-busy','true');}
+ el('content').setAttribute('aria-busy','true');
+ let ok=false;
+ try{await fn();ok=true;return true;}
+ catch(e){msg(e?.message||'Request failed',true);return false;}
+ finally{
+  busy=false;el('content').removeAttribute('aria-busy');
+  if(active){active.disabled=Boolean(originallyDisabled);active.removeAttribute('aria-busy');}
+  erEnd(ok);
+ }
 }
 
 function selectNav(button){
@@ -717,7 +774,7 @@ async function saveDisplayName(){let n=required('displayName');if(n.length>80)th
 function settingsPage(){render(card('Appearance',`<p class="muted">Choose the appearance on this device.</p><label>Theme<select id="themeChoice"><option value="dark" ${document.body.classList.contains('light-mode')?'':'selected'}>Midnight Dark</option><option value="light" ${document.body.classList.contains('light-mode')?'selected':''}>Professional Light</option></select></label><button onclick="saveTheme()">Apply Theme</button>`)+card('Account Security',`<label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm password<input id="confirmPassword" type="password" autocomplete="new-password"></label><button onclick="run(changePassword,this)">Update Password</button><p class="muted">If your session is old, sign in again before changing your password.</p>`)+card('Session','<button onclick="logout()">Sign out</button>'));}
 function saveTheme(){try{localStorage.setItem('ecomrise-theme-v2',val('themeChoice'));applyTheme();msg('Theme saved on this device.');}catch{msg('Unable to save device preference.',true);}}
 async function changePassword(){let p=el('newPassword').value;if(p.length<8)throw Error('Use at least 8 characters.');if(p!==el('confirmPassword').value)throw Error('Passwords do not match.');check(await db.auth.updateUser({password:p}));el('newPassword').value='';el('confirmPassword').value='';msg('Password updated successfully.');}
-function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V18</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
+function helpPage(){render(card('Help Center','<p>Use the Support section to create or manage service tickets.</p><p>For assistance, email us at <a href="mailto:ecomrise4@gmail.com">ecomrise4@gmail.com</a>.</p><button onclick="openPage(\'support\')">Open Support</button>')+card('About EcomRise','<img src="ecomrise-logo.svg" alt="EcomRise logo" width="92" height="92"><h2>EcomRise V18.1</h2><p>Rise Beyond Ordinary.</p><p>Seller management, marketplace reporting, service requests and business support.</p><p class="muted">Marketplace reports display stored data, not a live marketplace feed.</p>')+document.querySelector('#public-founder').innerHTML);}
 
 function kamAnalyze(m){
  const v=k=>m[k]===null||m[k]===undefined||m[k]===""?null:Number(m[k]);
@@ -791,7 +848,7 @@ function listingGenerate(){
  el("lsResult").innerHTML=card("Listing draft",'<p class="muted">Title: '+r.title.length+' / '+r.limit+' character working target. Review category-specific limits.</p><textarea id="lsExport" rows="16">'+esc(output)+'</textarea><div class="v18-actions"><button onclick="v18Copy(\'lsExport\')">Copy listing</button><button onclick="v18Download(\'EcomRise-listing.txt\',el(\'lsExport\').value)">Download draft</button></div>')+card("Optional AI refinement",'<p class="muted">Copy this prompt into your existing ChatGPT account if you want generative refinement. No API is connected and nothing is sent automatically.</p><textarea id="lsPrompt" rows="5" readonly>'+esc(aiPrompt)+'</textarea><button onclick="v18Copy(\'lsPrompt\')">Copy AI prompt</button>');
 }
 
-run(start);
+run(start,null,'Starting EcomRise…');
 
 if('serviceWorker' in navigator){
 navigator.serviceWorker.register('./sw.js').catch(console.error);
