@@ -1,0 +1,33 @@
+name: Digital KAM offline tests
+on:
+  push:
+    branches: [digital-kam-v1]
+    paths: ['digital-kam/**', '.github/workflows/digital-kam-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run multi-model mocked tests and history tests
+        run: |
+          node digital-kam/ai-core.mjs --self-test
+          node digital-kam/ai-history.mjs --self-test
+      - name: Run KAM and evidence history logic tests
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import vm from 'node:vm';
+          const html=readFileSync('digital-kam/index.html','utf8');
+          const script=html.split('<script>')[1].split('</script>')[0];
+          new vm.Script(script); // syntax validation
+          const core=script.slice(script.indexOf('function analyze('),script.indexOf('const fields='));
+          const history=script.slice(script.indexOf('function appendEvent('),script.indexOf('const historyKey='));
+          console.log(vm.runInNewContext(core+'\n'+history+'\nselfTest()+"; "+historyTest()'));
+          JS
