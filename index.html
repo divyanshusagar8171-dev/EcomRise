@@ -966,10 +966,27 @@ function exRender(){
   const x=r.listing;
   const fields=v20Labels.map(([k,l],j)=>{const valx=Array.isArray(x[k])?x[k].join(k==='keywords'?sep:'\n'):x[k];return '<label>'+esc(l)+'<textarea id="exOut'+i+'_'+j+'" rows="'+(k==='description'?7:k==='keywords'?4:2)+'">'+esc(valx||'')+'</textarea></label><button onclick="v18Copy(\'exOut'+i+'_'+j+'\')">Copy '+esc(l)+'</button>';}).join('');
   const section=(t,a)=>'<h4>'+esc(t)+'</h4>'+((a||[]).map(v=>item(esc(v))).join('')||'<p class="muted">No notes returned.</p>');
-  return card('Product '+r.row+(r.reviewed?' · AI review completed':' · Draft only — review failed'),'<p class="muted">Human confirmation required. AI review is not marketplace approval.</p>'+(r.error?'<p>'+esc(r.error)+'</p>':'')+fields+section('Image evidence',x.imageEvidence)+section('Expert notes',x.expertNotes)+section('Changes',x.changes)+section('Verification checklist',x.review)+'<button onclick="exDownload('+i+')">Download listing</button>');
+  return card('Product '+r.row+(r.reviewed?' · AI review completed':' · Draft only — review failed'),'<p class="muted">Human confirmation required. AI review is not marketplace approval.</p>'+(r.error?'<p>'+esc(r.error)+'</p>':'')+fields+section('Image evidence',x.imageEvidence)+section('Expert notes',x.expertNotes)+section('Changes',x.changes)+section('Verification checklist',x.review)+'<div class="v18-actions"><button onclick="exDownload('+i+')">Download listing</button><button onclick="run(()=>exApproveEdits('+i+'),this)">Approve edits as style feedback</button></div>');
  }).join('');
- el('exResults').innerHTML=list+card('03 · Export & feedback','<button onclick="exDownloadAll()">Download all as CSV</button><p class="muted">To teach the studio a reusable correction, edit Approved learning feedback at the top and save seller memory. Product-specific facts must be provided for each product.</p>');
+ el('exResults').innerHTML=list+card('03 · Export & feedback','<button onclick="exDownloadAll()">Download all as CSV</button><p class="muted">Edit generated content and click Approve edits as style feedback to reuse approved examples for this seller. You can also edit the feedback directly above. Product facts are not reusable.</p>');
 }
+async function exApproveEdits(i){
+ if(!admin()||!v20Context?.sellerId)throw Error('Generate a listing with a selected seller first.');
+ if(val('exSeller')!==v20Context.sellerId||val('exPlatform')!==v20Context.platform)throw Error('Select the original seller and marketplace before approving edits.');
+ const r=v20Results[i];if(!r?.reviewed)throw Error('Complete AI review first.');
+ const edited=[];
+ const sep=v20Context.platform==='Flipkart'?'::':', ';
+ for(const k of ['title','description','keywords','features','otherFeatures']){
+  const j=v20Labels.findIndex(x=>x[0]===k);const before=Array.isArray(r.listing[k])?r.listing[k].join(k==='keywords'?sep:'\n'):String(r.listing[k]||'');const after=val('exOut'+i+'_'+j);
+  if(after&&after!==before.trim())edited.push(k+': approved style example '+after.slice(0,k==='description'?250:180));
+ }
+ if(!edited.length)throw Error('Edit at least one content field before approving.');
+ const entry='Approved style examples only; never reuse product facts: '+edited.join(' | ');
+ const prior=val('exFeedback');el('exFeedback').value=[prior,entry].filter(Boolean).join('\n').slice(-1500);
+ try{await exMemorySave();}catch(e){el('exFeedback').value=prior;throw e;}
+ msg('Approved edits saved as seller style feedback. Future drafts can reuse the style, not product facts.');
+}
+
 function exDownload(i){
  if(!v20Results[i]?.listing)return;
  v18Download('EcomRise-product-'+v20Results[i].row+'.txt',v20Labels.map(([,l],j)=>l+': '+val('exOut'+i+'_'+j)).join('\n\n')+'\n\nReview status: '+(v20Results[i].reviewed?'AI reviewed':'Draft only')+'\nVerification: '+v20Results[i].listing.review.join('; '));
