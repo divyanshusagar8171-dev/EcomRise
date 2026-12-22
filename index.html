@@ -132,6 +132,28 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;heigh
  document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-er-install]').forEach(button=>button.addEventListener('click',install));sync();});
 })();
 </script>
+
+<style id="ecomrise-glass-theme">
+body.light-mode.app-open{background:radial-gradient(ellipse at 12% 8%,#b8dcff 0,transparent 48%),radial-gradient(ellipse at 90% 20%,#d9c8ff 0,transparent 45%),radial-gradient(ellipse at 75% 95%,#a9e9f2 0,transparent 50%),#edf4ff;background-attachment:fixed;color:#17345a}
+body.app-open .app-content{padding:clamp(16px,3vw,36px)}
+body.app-open .card,body.app-open .metric,body.app-open .plan-card,body.app-open .market-tile{border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:box-shadow .2s,border-color .2s}
+body.light-mode.app-open .card,body.light-mode.app-open .metric,body.light-mode.app-open .plan-card,body.light-mode.app-open .market-tile{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.48));border:1px solid rgba(255,255,255,.92);box-shadow:0 10px 30px #365b9320,inset 0 1px 0 #fff}
+body.light-mode.app-open .app-sidebar,body.light-mode.app-open .app-top{background:rgba(245,250,255,.78);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-color:#fff;box-shadow:0 8px 28px #365b9314}
+body.light-mode.app-open .app-sidebar nav button.active{background:linear-gradient(120deg,#d2e6ff,#e5ddff);color:#164e99;box-shadow:inset 3px 0 #397cdb,0 4px 12px #4679c015}
+body.light-mode.app-open .hero,body.light-mode.app-open .v18-hero{background:linear-gradient(125deg,#174b9e,#477fce 58%,#7762c5);border:1px solid #ffffff80;color:white;box-shadow:0 14px 35px #315aa337;border-radius:24px}
+body.light-mode.app-open .hero p,body.light-mode.app-open .hero small,body.light-mode.app-open .v18-hero small{color:#e8f3ff}
+body.light-mode.app-open .app-content input,body.light-mode.app-open .app-content select,body.light-mode.app-open .app-content textarea{background:#ffffffa8;border:1px solid #a7bedb;border-radius:12px}
+body.light-mode.app-open .app-content button{background:linear-gradient(120deg,#245eae,#5269bd);border-radius:12px;box-shadow:0 4px 12px #245eae22}
+body.light-mode.app-open .app-content .platform-choice:not(.picked){background:#ffffffb0;color:#244e78}
+body.light-mode.app-open .metric strong{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;color:#1956a5}
+body.light-mode.app-open .market-icon{background:linear-gradient(135deg,#d1e8ff,#e6dfff);border:1px solid white}
+body:not(.light-mode).app-open{background:radial-gradient(ellipse at 10% 10%,#243f70,transparent 55%),radial-gradient(ellipse at 90% 20%,#482966,transparent 50%),#10182d;background-attachment:fixed}
+body:not(.light-mode).app-open .card,body:not(.light-mode).app-open .metric,body:not(.light-mode).app-open .plan-card,body:not(.light-mode).app-open .market-tile{background:linear-gradient(145deg,#ffffff16,#ffffff09);border:1px solid #ffffff30;box-shadow:0 10px 30px #0003}
+body:not(.light-mode).app-open .app-sidebar,body:not(.light-mode).app-open .app-top{background:#17233de8;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-color:#ffffff26}
+body.app-open button:focus-visible{outline:3px solid #3987e8;outline-offset:3px}
+@media(max-width:780px){body.app-open .app-content{padding:14px}body.light-mode.app-open .app-sidebar{background:#f1f7fffa}body.app-open .card,body.app-open .metric{border-radius:18px}}
+@media(prefers-reduced-motion:reduce){body.app-open .card,body.app-open .metric,body.app-open .plan-card,body.app-open .market-tile{transition:none}}
+</style>
 </head>
 <body>
 <div id="er-loadbar" aria-hidden="true"></div>
