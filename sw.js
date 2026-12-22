@@ -1,12 +1,13 @@
-const CACHE = 'ecomrise-v20-experts';
+const CACHE = 'ecomrise-v20-brand-icon';
 
 const FILES = [
   './',
   './index.html',
   './manifest.json',
   './ecomrise-logo.svg',
-  './icon-192(1).png',
-  './icon-512(1).png'
+  './ecomrise-app-180.png',
+  './ecomrise-app-192.png',
+  './ecomrise-app-512.png'
 ];
 
 self.addEventListener('install', event => {
