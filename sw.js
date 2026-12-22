@@ -1,9 +1,10 @@
-const CACHE = 'ecomrise-v20-brand-icon';
+const CACHE = 'ecomrise-v20-brand-install-2';
 
 const FILES = [
   './',
   './index.html',
   './manifest.json',
+  './manifest.json?v=brand-install-2',
   './ecomrise-logo.svg',
   './ecomrise-app-180.png',
   './ecomrise-app-192.png',

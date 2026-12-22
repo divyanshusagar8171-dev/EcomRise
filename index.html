@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#cfe4fb"><link rel="icon" href="ecomrise-logo.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="ecomrise-app-192.png">
+<link rel="manifest" href="manifest.json?v=brand-install-2">
 <link rel="apple-touch-icon" sizes="180x180" href="ecomrise-app-180.png">
 <title>EcomRise V20</title>
 
@@ -110,6 +111,27 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;heigh
 @keyframes er-spin{to{transform:rotate(360deg)}}@keyframes er-slide{0%{transform:translateX(-105%)}100%{transform:translateX(365%)}}
 @media(prefers-reduced-motion:reduce){.er-spinner,button[aria-busy="true"]::after,#er-loadbar::after{animation:none}#er-loadbar::after{width:100%}}
 </style>
+<script>
+(()=>{
+ let deferredInstall=null;
+ let installed=false;
+ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true||installed;
+ const sync=()=>document.querySelectorAll('[data-er-install]').forEach(button=>{button.hidden=standalone();button.style.display=standalone()?'none':'';});
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstall=event;sync();});
+ window.addEventListener('appinstalled',()=>{installed=true;deferredInstall=null;sync();});
+ async function install(){
+  if(standalone()){sync();return;}
+  if(deferredInstall){
+   const prompt=deferredInstall;
+   deferredInstall=null;
+   try{await prompt.prompt();await prompt.userChoice;return;}catch(error){console.warn('Install prompt unavailable',error);}
+  }
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  alert(ios?'Open EcomRise in Safari, tap Share, then Add to Home Screen.':'Open this page in Chrome, tap the three-dot menu, then Install app or Add to Home screen. If EcomRise is already installed, open it from your home screen.');
+ }
+ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-er-install]').forEach(button=>button.addEventListener('click',install));sync();});
+})();
+</script>
 </head>
 <body>
 <div id="er-loadbar" aria-hidden="true"></div>
@@ -123,6 +145,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;heigh
 <label>Email<input id="email" type="email" autocomplete="email"></label>
 <label>Password<input id="password" type="password" autocomplete="current-password"></label>
 <button onclick="login()">Login</button>
+<button type="button" data-er-install>Install EcomRise App</button>
 <button onclick="signup()">Create Seller Account</button>
 <button type="button" onclick="run(resendVerification,this)">Resend verification email</button>
 <p class="muted">Enter your email above to resend verification. If the email does not arrive, check spam and contact EcomRise support.</p>
@@ -138,7 +161,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:12px;heigh
 
 <section id="app" class="hidden">
 <aside class="app-sidebar" id="sidebar"><div class="side-brand"><img src="ecomrise-logo.svg" alt="EcomRise logo"><div><strong>EcomRise</strong><small>Seller Management</small></div></div><div class="section-label">WORKSPACE</div><nav id="nav" aria-label="Main navigation"></nav><div class="side-bottom"><button type="button" onclick="logout()">Sign out</button></div></aside>
-<div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
+<div class="app-main"><div class="app-top"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" id="menuToggle" onclick="toggleMenu()">☰</button><div><h2 id="welcome"></h2><small id="roleLabel"></small></div></div><div class="top-actions"><button type="button" data-er-install aria-label="Install EcomRise App">Install</button><button type="button" aria-label="Help" onclick="openPage('helpPage')">Help</button><button type="button" class="profile-button" onclick="openPage('profilePage')"><span class="avatar" id="topInitial">E</span><span id="topName">Profile</span></button></div></div><div class="app-content" id="content"></div></div>
 </section>
 </main>
 <footer>EcomRise · Seller Management Platform · V20</footer>
