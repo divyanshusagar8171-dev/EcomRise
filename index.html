@@ -416,6 +416,7 @@ let pages=[
 ];
 
 if(staff())pages.splice(1,0,['Sellers','directory']);
+if(!staff()||admin())pages.push(['Billing & Invoices','billingPage']);
 if(admin())pages.push(['Assignments','assignments']);
 pages.push(['My Profile','profilePage'],['Settings','settingsPage'],['Help & About','helpPage']);
 
@@ -525,14 +526,83 @@ let planSelection=new Set(),chosenPlan=null,checkoutDraft=null;
 function plansPage(){planSelection.clear();chosenPlan=null;checkoutDraft=null;renderPlanFinder();}
 function planFromPlatform(g,i){plansPage();const nav=el('nav').querySelector('[data-page="plansPage"]');if(nav)selectNav(nav);closeMenu();}
 function renderPlanFinder(){
-msg();render(card('Step 1 of 3 · Choose service duration','<p>How many months of account management do you need?</p><div class="plan-grid">'+planCatalog.map((p,i)=>`<article class="plan-card"><h2>${p.months} Month${p.months===1?'':'s'}</h2><h3>${p.name} Plan</h3><div class="plan-price">${money(p.price)}</div><small>+18% GST</small><div class="detail-line">${p.platforms} marketplace(s) · ${p.sku} SKUs covered</div><p>Total including GST: <strong>${money(p.price*1.18)}</strong></p><button type="button" class="plan-action" onclick="choosePlan(${i},true)">Select ${p.months} Month${p.months===1?'':'s'}</button></article>`).join('')+'</div>'));
+msg();render(card('Step 1 of 3 · Choose service duration','<p>How many months of account management do you need?</p><div class="plan-grid">'+planCatalog.map((p,i)=>`<article class="plan-card"><h2>${p.months} Month${p.months===1?'':'s'}</h2><h3>${p.name} Plan</h3><div class="plan-price">${money(p.price)}</div><small>Indicative price; final billing quote required</small><div class="detail-line">${p.platforms} marketplace(s) · ${p.sku} SKUs covered</div><button type="button" class="plan-action" onclick="choosePlan(${i},true)">Select ${p.months} Month${p.months===1?'':'s'}</button></article>`).join('')+'</div>'));
 }
 function choosePlan(i,reset=false){if(!planCatalog[i]||busy)return;if(!staff()&&!seller){msg('Seller profile required.',true);return;}if(reset||chosenPlan!==i)planSelection.clear();chosenPlan=i;checkoutDraft=null;const p=planCatalog[i];msg();render(card('Step 2 of 3 · Select marketplaces',`<h2>${p.name} Plan · ${p.months} Month(s)</h2><p>Choose exactly ${p.platforms} different marketplace(s). You can combine E-commerce and Quick Commerce platforms.</p><label>Search marketplaces<input id="platformSearch" placeholder="Search marketplace..." oninput="filterPlanPlatforms()"></label>`+Object.entries(platformGroups).map(([g,ps])=>`<h4>${esc(g)}</h4><div class="platform-list">${ps.map(n=>`<button type="button" class="platform-choice ${planSelection.has(n)?'picked':''}" data-platform="${esc(n)}" aria-pressed="${planSelection.has(n)}" onclick="togglePlanPlatform(this)">${esc(n)}</button>`).join('')}</div>`).join('')+`<p id="selectedCount" role="status"></p><button type="button" id="checkoutContinue" onclick="previewCheckout(${i})">Continue to Payment</button><button type="button" onclick="plansPage()">Change Duration</button>`));refreshPlanResults();}
 function filterPlanPlatforms(){const q=val('platformSearch').toLowerCase();document.querySelectorAll('.platform-choice').forEach(b=>b.hidden=!b.dataset.platform.toLowerCase().includes(q));}
 function togglePlanPlatform(b){const p=b.dataset.platform,plan=planCatalog[chosenPlan];if(!plan||!Object.values(platformGroups).flat().includes(p))return;if(planSelection.has(p))planSelection.delete(p);else{if(planSelection.size>=plan.platforms){msg('Your plan allows '+plan.platforms+' platform(s). Remove one before selecting another.',true);return;}planSelection.add(p);}b.classList.toggle('picked',planSelection.has(p));b.setAttribute('aria-pressed',String(planSelection.has(p)));msg();refreshPlanResults();}
 function refreshPlanResults(){const p=planCatalog[chosenPlan];if(!p)return;el('selectedCount').textContent=planSelection.size+' of '+p.platforms+' selected'+(planSelection.size?' · '+[...planSelection].join(', '):'');el('checkoutContinue').disabled=planSelection.size!==p.platforms;document.querySelectorAll('.platform-choice').forEach(b=>{b.disabled=planSelection.size>=p.platforms&&!planSelection.has(b.dataset.platform);});}
-function previewCheckout(i){const p=planCatalog[i];if(!p||busy||i!==chosenPlan)return;const selected=[...planSelection].sort();if(selected.length!==p.platforms||selected.some(x=>!Object.values(platformGroups).flat().includes(x))){msg('Select exactly '+p.platforms+' marketplace(s).',true);return;}checkoutDraft={i,selected,sellerId:staff()?null:seller.id};msg();render(card('Step 3 of 3 · Payment summary',`<h2>${p.name} Plan</h2><div class="detail-line">Service duration: ${p.months} month(s)</div><div class="detail-line">Platforms: ${esc(selected.join(', '))}</div><div class="detail-line">SKU coverage: ${p.sku}</div><div class="detail-line">Plan price: ${money(p.price)}</div><div class="detail-line">GST (18%): ${money(p.price*.18)}</div><h2>Total payable: ${money(p.price*1.18)}</h2><p class="muted">Online payment is not yet available. Razorpay integration is pending.</p><button type="button" disabled>Pay with Razorpay (Coming Soon)</button>`+(staff()?'<p>Admin / staff preview. No payment or enrollment is created in this mode.</p>':'<button type="button" onclick="run(submitCheckout,this)">Submit Enrollment Request</button><p class="muted">This creates a pending request only, not a paid or active subscription.</p>')+`<button type="button" onclick="choosePlan(${i})">Edit Platforms</button><button type="button" onclick="plansPage()">Change Duration</button>`));}
-async function submitCheckout(){if(staff()||!seller||!checkoutDraft||checkoutDraft.sellerId!==seller.id)throw Error('Seller account required.');const {i,selected}=checkoutDraft;const p=planCatalog[i];if(!p||selected.length!==p.platforms||new Set(selected).size!==p.platforms||selected.some(x=>!Object.values(platformGroups).flat().includes(x)))throw Error('Invalid selection.');const service=p.name+' Plan | '+p.months+' month(s) | '+p.sku+' SKUs | '+selected.join(', ')+' | INR '+Math.round(p.price*1.18)+' incl. GST';const existing=check(await db.from('service_requests').select('id').eq('seller_id',seller.id).eq('service',service).eq('status','pending').limit(1));if(existing.length)throw Error('This enrollment request is already pending.');check(await db.from('service_requests').insert({seller_id:seller.id,service}));checkoutDraft=null;await services();const nav=el('nav').querySelector('[data-page="services"]');if(nav)selectNav(nav);msg('Enrollment request submitted. EcomRise will confirm payment details.');}
+function previewCheckout(i){const p=planCatalog[i];if(!p||busy||i!==chosenPlan)return;const selected=[...planSelection].sort();if(selected.length!==p.platforms||selected.some(x=>!Object.values(platformGroups).flat().includes(x))){msg('Select exactly '+p.platforms+' marketplace(s).',true);return;}checkoutDraft={i,selected,sellerId:staff()?null:seller.id};msg();render(card('Step 3 of 3 · Payment summary',`<h2>${p.name} Plan</h2><div class="detail-line">Service duration: ${p.months} month(s)</div><div class="detail-line">Platforms: ${esc(selected.join(', '))}</div><div class="detail-line">SKU coverage: ${p.sku}</div><div class="detail-line">Plan price: ${money(p.price)}</div><div class="detail-line">Final taxes and total will be determined by the verified billing quote.</div><p class="muted">Online payment requires approved billing configuration.</p>${staff()?'':'<button type="button" onclick="run(prepareBillingQuote,this)">Get payment quote</button><div id="billingQuote"></div>'}`+(staff()?'<p>Admin / staff preview. No payment or enrollment is created in this mode.</p>':'<button type="button" onclick="run(submitCheckout,this)">Submit Enrollment Request</button><p class="muted">This creates a pending request only, not a paid or active subscription.</p>')+`<button type="button" onclick="choosePlan(${i})">Edit Platforms</button><button type="button" onclick="plansPage()">Change Duration</button>`));}
+async function submitCheckout(){if(staff()||!seller||!checkoutDraft||checkoutDraft.sellerId!==seller.id)throw Error('Seller account required.');const {i,selected}=checkoutDraft;const p=planCatalog[i];if(!p||selected.length!==p.platforms||new Set(selected).size!==p.platforms||selected.some(x=>!Object.values(platformGroups).flat().includes(x)))throw Error('Invalid selection.');const service=p.name+' Plan | '+p.months+' month(s) | '+p.sku+' SKUs | '+selected.join(', ')+' | Price subject to confirmed billing quote';const existing=check(await db.from('service_requests').select('id').eq('seller_id',seller.id).eq('service',service).eq('status','pending').limit(1));if(existing.length)throw Error('This enrollment request is already pending.');check(await db.from('service_requests').insert({seller_id:seller.id,service}));checkoutDraft=null;await services();const nav=el('nav').querySelector('[data-page="services"]');if(nav)selectNav(nav);msg('Enrollment request submitted. EcomRise will confirm payment details.');}
+
+
+let billingQuote=null;
+async function billingCall(action,details={}){
+ const {data,error}=await db.functions.invoke('billing',{body:{action,...details}});
+ if(error){
+  let message='Billing is unavailable. You can still submit an enrollment request.';
+  try{const body=await error.context?.json();if(body?.error)message=body.error;}catch{}
+  throw Error(message);
+ }
+ if(data?.error)throw Error(data.error);
+ return data;
+}
+async function prepareBillingQuote(){
+ if(staff()||!seller||!checkoutDraft||checkoutDraft.sellerId!==seller.id)throw Error('Seller account required.');
+ const current=checkoutDraft,q=await billingCall('quote');
+ if(current!==checkoutDraft||!el('billingQuote'))return;
+ const p=planCatalog[current.i],quote=q.plans[p.name];
+ if(!quote||!Number.isSafeInteger(quote.price)||quote.price<=0)throw Error('Invalid quote.');
+ billingQuote={draft:current,price:quote.price,mode:q.mode};
+ el('billingQuote').innerHTML='<section class="card"><h3>Verified payment quote</h3>'+
+ '<p>'+esc(q.mode==='test'?'TEST MODE - no real money is charged.':'GST not charged.')+'</p>'+
+ '<h2>'+esc(money(quote.price/100))+'</h2>'+
+ '<label>Billing name (English)<input id="billName" maxlength="100" value="'+esc(seller.business_name)+'" required></label>'+
+ '<label>Billing address (English, single line)<input id="billAddress" maxlength="220" required></label>'+
+ '<p>Invoice email: '+esc(user.email)+'</p>'+
+ '<button type="button" onclick="run(openBillingCheckout,this)">Pay '+esc(money(quote.price/100))+' with Razorpay</button></section>';
+}
+function loadRazorpay(){
+ if(window.Razorpay)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';
+  script.onload=()=>window.Razorpay?resolve():reject(Error('Checkout unavailable.'));
+  script.onerror=()=>{script.remove();reject(Error('Unable to load Razorpay.'));};document.head.append(script);
+ });
+}
+let billingModalOpen=false;
+async function openBillingCheckout(){
+ if(billingModalOpen)throw Error('Checkout is already open.');
+ if(staff()||!seller||!billingQuote||billingQuote.draft!==checkoutDraft||checkoutDraft.sellerId!==seller.id)throw Error('Get a fresh quote.');
+ const name=required('billName'),address=required('billAddress'),quote=billingQuote;
+ await loadRazorpay();
+ const o=await billingCall('order',{plan:planCatalog[checkoutDraft.i].name,platforms:checkoutDraft.selected,name,address});
+ if(o.amount!==quote.price||o.mode!==quote.mode)throw Error('Price or payment mode changed. Get a new quote before paying.');
+ const widget=new window.Razorpay({key:o.key,order_id:o.orderId,amount:o.amount,currency:'INR',name:'EcomRise',
+ description:planCatalog[checkoutDraft.i].name+' Plan',prefill:{email:o.email,name},
+ handler:()=>{billingModalOpen=false;billingQuote=null;checkoutDraft=null;run(async()=>{await billingPage();const nav=el('nav').querySelector('[data-page="billingPage"]');if(nav)selectNav(nav);msg('Checkout completed. Awaiting server verification; refresh billing history shortly.');});},
+ modal:{ondismiss:()=>{billingModalOpen=false;msg('Checkout closed. No payment status was assumed.');}}});
+ widget.on('payment.failed',()=>msg('Payment failed or was declined. Check billing history before retrying.',true));
+ billingModalOpen=true;try{widget.open();}catch(e){billingModalOpen=false;throw e;}
+}
+async function billingPage(){
+ const data=await billingCall('history');
+ const records=data.orders||[];
+ render(card('Billing & Invoices','<p>Latest 100 billing records. Only server-verified captured payments receive invoices. Test records are clearly marked.</p>'+
+ '<button onclick="run(billingPage,this)">Refresh</button>'+
+ (records.length?records.map(b=>item('<b>'+esc(b.plan)+' · '+esc(money(b.amount_paise/100))+'</b>'+
+ '<p>'+esc(b.mode==='test'?'TEST · ':'')+esc(b.paid_at?'Verified paid':'Awaiting payment')+' · '+esc(date(b.created_at))+'</p>'+
+ (admin()?'<p>Customer: '+esc(b.customer_name)+'</p>':'')+
+ (b.invoice_number?'<p>Invoice: '+esc(b.invoice_number)+'</p>':'')+
+ (b.razorpay_payment_id?'<small>Payment: '+esc(b.razorpay_payment_id)+'</small>':'')+
+ (b.paid_at?'<p>Email: '+esc(b.email_sent_at?'Submitted to email provider':b.email_last_error||'Pending')+'</p>'+(b.pdf_ready?'<button data-invoice="'+esc(b.id)+'" onclick="run(()=>downloadBillingInvoice(this.dataset.invoice),this)">Download PDF</button>':'<p>PDF preparation pending.</p>'):''))).join(''):'No billing records yet.')));
+}
+async function downloadBillingInvoice(id){
+ const b=await billingCall('download',{id});
+ const blob=new Blob([Uint8Array.from(atob(b.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=b.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 
 const workModules={
 'Product Management':['Listing Creation','Listing Optimization','Brand Approval','Category Approval','Bulk Listing Preparation'],
