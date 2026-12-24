@@ -1,4 +1,4 @@
-const CACHE = 'ecomrise-v20-brand-install-2';
+const CACHE = 'ecomrise-billing-preview-1';
 
 const FILES = [
   './',
